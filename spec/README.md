@@ -12,11 +12,14 @@ Interview with the user, in three phases: intake, grilling, consolidation.
 Answered: Q1-Q4, Q7 (Qt 6.10 first), Q11 (spike works), Q12, Q13 and Q15 (what not to count), Q14 (WorkerScript
 later). Partly answered: Q8, Q9.
 
+Also answered 2026-12-03: Q10 (100 % of `tst_*`), Q6 (CMake example first), Q5 (amazfish-like steps files), C3
+(reuse qoverage tests).
+
 Still open, in the order to ask:
 
-1. Q10 - is the restated R8 right (test files reach 100 % line coverage; checks as one-line macros)?
-2. Q6 - how a user adds the framework to a project (CMake package, copied module, wrapper command).
-3. Q5 - how a scenario file is written.
-4. Q13 - method for the code lines of files that never ran (proposal in the table, try it in the spike).
-5. C3, C4 - qoverage tests under GPL-3.0; GPL or LGPL.
-6. Q8, Q9 - the full feature list; GitLab support.
+1. Intake: read `tests/screenshots.steps` and `test-steps.md` from harbour-amazfish (not mounted in this sandbox).
+2. Q13 - try the proposed method in the spike, then show the result.
+3. C4 - GPL-2.0-or-later or LGPL-2.1-or-later.
+4. Q8, Q9 - the full feature list from the Qt docs; GitLab support.
+
+Deferred work is in [../TODO.md](../TODO.md).
