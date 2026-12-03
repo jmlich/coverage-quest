@@ -26,7 +26,7 @@ Everything that was asked for and is not done yet. Not in order of priority.
 
 - [ ] C++ coverage, Valgrind and ASan in CI.
 - [ ] QML unit tests; `tst_*` files reach 100 % line coverage.
-- [ ] Scenario files like the harbour-amazfish steps files; screenshots in CI (GitHub; GitLab artifacts and JUnit
+- [ ] Scenario files like the harbour-amazfish steps files, with element selectors (Q16); screenshots in CI (GitHub; GitLab artifacts and JUnit
       attachments).
 
 ## Documentation

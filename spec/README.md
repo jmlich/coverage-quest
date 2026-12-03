@@ -17,6 +17,7 @@ Also answered 2026-12-03: Q10 (100 % of `tst_*`), Q6 (CMake example first), Q5 (
 
 Still open, in the order to ask:
 
+1. Q16 - how a scenario selects an element (R15).
 1. Intake: read `tests/screenshots.steps` and `test-steps.md` from harbour-amazfish (not mounted in this sandbox).
 2. Q13 - try the proposed method in the spike, then show the result.
 3. C4 - GPL-2.0-or-later or LGPL-2.1-or-later.

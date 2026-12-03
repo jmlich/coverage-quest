@@ -48,6 +48,7 @@ Two deliverables `[user]`:
 | R12 | Follow normal Linux practice; do not invent own infrastructure. | `[user]` |
 | R13 | Human-readable user documentation and a progress log. | `[user]` |
 | R14 | Commits in small logical steps; when there are two ways, the simple one first. | `[user]` |
+| R15 | Scenarios find elements with a selector. | `[user 2026-12-03]` |
 
 ## What exists already
 
