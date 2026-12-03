@@ -19,11 +19,19 @@ int main(int argc, char* argv[])
 {
     QGuiApplication app(argc, argv);
     if (argc < 2) {
-        qCritical("usage: spike FILE.qml|qrc-url [--dump]");
+        qCritical("usage: spike FILE.qml|qrc-url [--dump] [--sources DIR]");
         return 2;
     }
     const QString arg = QString::fromLocal8Bit(argv[1]);
-    const bool dump = argc > 2 && QByteArray(argv[2]) == "--dump";
+    bool dump = false;
+    QString sourcesDir;
+    for (int i = 2; i < argc; i++) {
+        if (QByteArray(argv[i]) == "--dump") {
+            dump = true;
+        } else if (QByteArray(argv[i]) == "--sources" && i + 1 < argc) {
+            sourcesDir = QString::fromLocal8Bit(argv[++i]);
+        }
+    }
     const QUrl url = arg.startsWith("qrc:") ? QUrl(arg) : QUrl::fromLocalFile(QFileInfo(arg).absoluteFilePath());
 
     QQmlEngine engine;
@@ -55,7 +63,7 @@ int main(int argc, char* argv[])
     }
 
     // Check the markers of every .qml and .js file in the directory of the loaded file.
-    const QDir dir = QFileInfo(url.isLocalFile() ? url.toLocalFile() : arg).dir();
+    const QDir dir = sourcesDir.isEmpty() ? QFileInfo(url.toLocalFile()).dir() : QDir(sourcesDir);
     const QStringList sources = dir.entryList(QStringList() << "*.qml" << "*.js" << "*.mjs", QDir::Files);
     static const QRegularExpression marker("//\\s*(hit|miss)\\b");
     for (const QString& name : sources) {
