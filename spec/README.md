@@ -9,6 +9,7 @@ Interview with the user, in three phases: intake, grilling, consolidation.
 
 2026-12-02: intake done.
 2026-12-03: Q1 (separate project) and Q2 (engine hook, Qt not modified) answered; Q3 and C1 follow from them.
-Next: Q11 (a spike that proves the hook works).
+Q11 answered by the spike (it works); Q7: Qt 6.10 first; Q12: coverage-quest, GPL-2.0-or-later, GitHub.
+Next: Q10 (restate R8), then Q13 (executable lines).
 
-This folder is not tracked by git. It moves to the new project's repository once Q12 (name, host) is answered.
+The spec lives in the coverage-quest repository.

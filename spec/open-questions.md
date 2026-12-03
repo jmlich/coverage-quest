@@ -15,9 +15,12 @@ Status: `open`, `answered` or `parked`.
 | Q7 | Which Qt versions: only Qt 6 (which minor), or Qt 5 too (Nemo)? | Q2: the private API differs between versions. | partly answered 2026-12-03: Qt 6.10 first. Other versions later. |
 | Q8 | What does "the whole QML syntax" mean for the example: a list of language features to cover, and in which project? | R9; mvc-demo should stay small for teaching. | open |
 | Q9 | Where do screenshots show: GitHub, GitLab, or both? | CI files and artifact format. | open |
-| Q11 | Before more design: build a small spike that proves the hook counts QML and JS lines on an unmodified Qt 6.10? | If it fails, Q2 must be reopened. | answered 2026-12-03: yes, and cover all QML language features from the Qt documentation: small projects, one per feature; mvc-demo stays one demo. qoverage tests may be used. |
+| Q11 | Before more design: build a small spike that proves the hook counts QML and JS lines on an unmodified Qt 6.10? | If it fails, Q2 must be reopened. | answered 2026-12-03: yes, and cover all QML language features from the Qt documentation: small projects, one per feature; mvc-demo stays one demo. qoverage tests may be used. Result 2026-12-03: the hook works on unmodified Qt 6.10 for bindings, signal handlers, Connections, JS statements, generators, classes, promises, imported .js (with and without .pragma library), .mjs, inline components, Loader, Repeater, states, transitions, Timer, qrc, and QML modules with C++-compiled functions (the engine runs bytecode while a debugger is set). See `spike/`. |
 | Q12 | Name, license and host of the new project. | Where the spec and code live; Q9. | answered 2026-12-03: `coverage-quest` (`quest` dropped: too generic), GPL-2.0-or-later "or something like this", GitHub. See C3, C4. |
 | Q10 | R8 was not clear to the user. Restate it in plain words and confirm or drop it. | Report filters, test style rules. | open |
+| Q13 | Which lines count as "executable", so that a file that never ran shows 0 % and not "no data"? The hook only sees lines that ran. Option: compile each source file without running it and read the line table. | The coverage percentage; files never loaded. | open |
+| Q14 | WorkerScript runs in its own engine in another thread; the spike does not collect it. Support it, or document it as a gap? | Completeness of R1. | open |
+| Q15 | Closing-brace lines of functions are counted as run (the engine reports them on return). Keep, or drop them from the report? | How the report looks next to gcov. | open |
 
 ## Challenges
 
