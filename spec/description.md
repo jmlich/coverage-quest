@@ -70,5 +70,11 @@ Two deliverables `[user]`:
 | Report made by gcovr. | `[user]` | gcovr reads gcov data; it can merge Cobertura/JSON input, but QML lines need a format gcovr accepts. |
 | Build our own framework if nothing exists. | `[user]` | Answered: new project, because the method differs (Q2, Q3). |
 | The framework is a separate project; mvc-demo uses it. | `[user 2026-12-03]` | mvc-demo must stay small for teaching. |
-| The collector uses the QML engine hook `QV4::Debugging::Debugger`, not rewritten files. | `[user 2026-12-03]` | Private API: may break between Qt minor versions; not yet proven (Q11). |
+| The collector uses the QML engine hook `QV4::Debugging::Debugger`, not rewritten files. | `[user 2026-12-03]` | Private API: may break between Qt minor versions. Proven on Qt 6.10 by the spike (Q11). |
 | Qt itself is not modified. | `[user 2026-12-03]` | Rules out patches to the engine if the hook misses lines. |
+| Name `coverage-quest`, GPL-2.0-or-later, hosted on GitHub. | `[user 2026-12-03]` | License: see challenge C4 (LGPL alternative). |
+| Qt 6.10 first, other versions later. | `[user 2026-12-03]` | Nemo may need another version. |
+| The collector writes Cobertura XML; gcovr merges it with the C++ data. | `[user 2026-12-03]` | gcovr's Cobertura import may lose details that its JSON format keeps. |
+| Lines without real code (only brackets) are not counted, neither as run nor as missed. | `[user 2026-12-03]` | Needs the list of code lines of files that never ran (Q13). |
+| WorkerScript is supported, in a later step. | `[user 2026-12-03]` | Its engine runs in another thread. |
+| Language features are tested in small projects, one per feature; mvc-demo stays one demo. | `[user 2026-12-03]` | |
