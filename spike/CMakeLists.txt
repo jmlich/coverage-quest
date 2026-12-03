@@ -22,3 +22,11 @@ target_link_libraries(spike
         Qt6::QmlPrivate
         Qt6::Quick
 )
+
+# Each fixture folder is one test: main.qml marks the lines that must and must not run.
+enable_testing()
+file(GLOB FIXTURES LIST_DIRECTORIES true RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/fixtures ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/*)
+foreach(FIXTURE ${FIXTURES})
+    add_test(NAME fixture_${FIXTURE} COMMAND spike ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/${FIXTURE}/main.qml)
+    set_tests_properties(fixture_${FIXTURE} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endforeach()
