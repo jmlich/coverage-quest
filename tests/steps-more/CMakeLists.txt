@@ -150,8 +150,7 @@ endif()
 
 # 6. type and key
 add_more_steps(more-keys-non-ascii keys-non-ascii.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/keys.qml)
-add_more_steps(more-keys-emoji-bug keys-emoji.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/keys.qml)
-set_tests_properties(more-keys-emoji-bug PROPERTIES WILL_FAIL TRUE)
+add_more_steps(more-keys-emoji keys-emoji.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/keys.qml)
 add_steps_check(more-keys-unknown 1 "FAILED: unknown key: Tab"
     ${CMAKE_CURRENT_SOURCE_DIR}/keys-unknown.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/keys.qml)
 add_steps_check(more-keys-lowercase 1 "FAILED: unknown key: return"

@@ -224,8 +224,9 @@ void TestSteps::runStep(const QString& command, const QString& argument)
         sendMouse(QEvent::MouseButtonRelease, to, Qt::NoButton);
         stepDone();
     } else if (command == "type") {
-        for (const QChar character : argument) {
-            if (!sendKey(character.toUpper().unicode(), QString(character))) {
+        // Code points, not UTF-16 units: an emoji is one key press, not two halves.
+        for (const char32_t character : argument.toUcs4()) {
+            if (!sendKey(QChar::toUpper(character), QString::fromUcs4(&character, 1))) {
                 return;
             }
         }
