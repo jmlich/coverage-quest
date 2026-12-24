@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Test tool: compares a Cobertura report with the markers in the sources. A line with "// hit" must be in the report
-// with hits, a line with "// miss" must be in the report with 0 hits.
+// with hits, a line with "// miss" must be in the report with 0 hits, a line with "// none" must not be in the report.
 // Usage: markercheck REPORT.xml DIR   (DIR is the --root of the report)
 #include <QCoreApplication>
 #include <QDir>
@@ -45,7 +45,7 @@ int main(int argc, char* argv[])
 
     QTextStream out(stdout);
     const QDir dir(QString::fromLocal8Bit(argv[2]));
-    static const QRegularExpression marker(QStringLiteral("//\\s*(hit|miss)\\b"));
+    static const QRegularExpression marker(QStringLiteral("//\\s*(hit|miss|none)\\b"));
     int failures = 0;
     int markers = 0;
     QDirIterator it(dir.path(), QStringList() << "*.qml" << "*.js" << "*.mjs", QDir::Files,
@@ -72,7 +72,12 @@ int main(int argc, char* argv[])
             markers++;
             const int number = i + 1;
             const QString where = relative + QLatin1Char(':') + QString::number(number);
-            if (!fileReport.contains(number)) {
+            if (match.captured(1) == QLatin1String("none")) {
+                if (fileReport.contains(number)) {
+                    out << "FAIL " << where << " is counted, but must not be: " << lines.at(i).trimmed() << "\n";
+                    failures++;
+                }
+            } else if (!fileReport.contains(number)) {
                 out << "FAIL " << where << " is marked, but is no code line: " << lines.at(i).trimmed() << "\n";
                 failures++;
             } else if ((match.captured(1) == QLatin1String("hit")) != (fileReport.value(number) > 0)) {

@@ -43,6 +43,10 @@ bool readCodeLines(const QString& path, QSet<int>* lines, QString* error)
     }
 
     static const QRegularExpression bracketsOnly(QStringLiteral("^[\\s(){}\\[\\],;]*(//.*)?$"));
+    // "horizontalAlignment: Text.AlignHCenter", "property int mode: Counter.Mode.Up": all parts after the colon
+    // start with a capital letter.
+    static const QRegularExpression enumBinding(
+        QStringLiteral("^\\s*[\\w. ]+:\\s*[A-Z]\\w*(\\.[A-Z]\\w*)+\\s*;?\\s*(//.*)?$"));
     const auto* unit = reinterpret_cast<const QV4::CompiledData::Unit*>(unitData.constData());
     lines->clear();
     for (quint32 i = 0; i < unit->functionTableSize; i++) {
@@ -51,7 +55,11 @@ bool readCodeLines(const QString& path, QSet<int>* lines, QString* error)
         for (quint32 j = 0; j < function->nLineAndStatementNumbers; j++) {
             // Debug instructions have negative line numbers.
             const int line = qAbs(int(table[j].line));
-            if (line > 0 && line <= sourceLines.size() && !bracketsOnly.match(sourceLines.at(line - 1)).hasMatch()) {
+            if (line < 1 || line > sourceLines.size()) {
+                continue;
+            }
+            const QString& text = sourceLines.at(line - 1);
+            if (!bracketsOnly.match(text).hasMatch() && !enumBinding.match(text).hasMatch()) {
                 lines->insert(line);
             }
         }

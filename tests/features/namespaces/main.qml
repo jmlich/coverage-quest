@@ -5,8 +5,8 @@ import QtQml as QQ
 Q.Item {
     id: root
 
-    property int align: Q.Text.AlignRight // hit
-    property int plainAlign: Q.Text.AlignLeft // hit
+    property int align: Q.Text.AlignRight // none: one enum value is not counted
+    property int plainAlign: Q.Text.AlignLeft // none
 
     Q.Text {
         id: label
