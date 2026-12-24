@@ -18,16 +18,21 @@
 #include "codelines.h"
 
 // The source files under root, as paths relative to root. Hidden folders (.git, .rcc) and build folders (with a
-// CMakeCache.txt) are skipped.
+// CMakeCache.txt) below root are skipped; a folder that a symlink leads to again is read once.
 static QStringList findSources(const QString& root, const QList<QRegularExpression>& excludes)
 {
     QStringList sources;
     QStringList folders = { root };
+    QSet<QString> seen;
     while (!folders.isEmpty()) {
         const QDir folder(folders.takeFirst());
-        if (folder.exists(QStringLiteral("CMakeCache.txt"))) {
+        if (folder.path() != root && folder.exists(QStringLiteral("CMakeCache.txt"))) {
             continue;
         }
+        if (seen.contains(folder.canonicalPath())) {
+            continue;
+        }
+        seen.insert(folder.canonicalPath());
         const QFileInfoList entries
             = folder.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::DirsFirst);
         for (const QFileInfo& entry : entries) {
@@ -73,8 +78,14 @@ static QString sourceOfUrl(const QString& urlText, const QString& root, const QS
 {
     const QUrl url(urlText);
     if (url.isLocalFile()) {
-        const QString relative = QDir(root).relativeFilePath(url.toLocalFile());
-        return sources.contains(relative) ? relative : QString();
+        // The app or the root may name the file through a symlink.
+        const QString file = QFileInfo(url.toLocalFile()).canonicalFilePath();
+        for (const QString& source : sources) {
+            if (QFileInfo(QDir(root).filePath(source)).canonicalFilePath() == file) {
+                return source;
+            }
+        }
+        return QString();
     }
     if (url.scheme() != QLatin1String("qrc") || url.path().startsWith(QLatin1String("/qt-project.org/"))) {
         return QString();
@@ -127,13 +138,22 @@ int main(int argc, char* argv[])
     QList<QRegularExpression> excludes;
     const QStringList excludeTexts = parser.values(excludeOption);
     for (const QString& text : excludeTexts) {
-        excludes.append(QRegularExpression(text));
+        const QRegularExpression exclude(text);
+        if (!exclude.isValid()) {
+            qCritical().noquote() << "coverage-quest-report: --exclude" << text << exclude.errorString();
+            return 2;
+        }
+        excludes.append(exclude);
     }
     const QStringList sources = findSources(root, excludes);
 
     // relative source path -> line -> hits
     QMap<QString, QMap<int, quint64>> hits;
     const QDir hitsDir(parser.value(hitsOption));
+    if (!hitsDir.exists()) {
+        qCritical().noquote() << "coverage-quest-report: the hits folder" << hitsDir.path() << "does not exist";
+        return 2;
+    }
     const QStringList hitsFiles = hitsDir.entryList(QStringList() << QStringLiteral("*.hits"), QDir::Files);
     QHash<QString, QString> sourceOfUrlCache;
     for (const QString& name : hitsFiles) {
@@ -182,6 +202,7 @@ int main(int argc, char* argv[])
     }
 
     QSaveFile output(parser.value(outputOption));
+    QDir().mkpath(QFileInfo(output.fileName()).absolutePath());
     if (!output.open(QIODevice::WriteOnly)) {
         qCritical().noquote() << "coverage-quest-report: cannot write" << output.fileName();
         return 2;
