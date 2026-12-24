@@ -54,6 +54,10 @@ public:
     // Writes all hits so far; a later call writes the file again.
     void write()
     {
+        // An engine that ran no QML, as after a failed load, leaves no empty file.
+        if (hits.isEmpty()) {
+            return;
+        }
         QFile file(m_outputFile);
         if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
             qWarning("coverage-quest: cannot write %s", qPrintable(m_outputFile));

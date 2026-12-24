@@ -147,6 +147,16 @@ function case_syntax_error() {
     expect_hits "$WORK/report.xml" Robust.qml "$(line_of "$QML/end/Robust.qml" "total += n")" 2 "good file"
 }
 
+# A QML file that does not load: the engine ran no QML and writes no .hits file.
+function case_load_error() {
+    local status=0
+    mkdir -p "$WORK/root"
+    printf 'import QtQuick\nItem {\n    property int x: (\n' > "$WORK/root/Broken.qml"
+    "$COVERAGE_QUEST" --hits "$WORK/hits" "$PLAINAPP" "$WORK/root/Broken.qml" || status=$?
+    [ $status -eq 2 ] || fail "exit code $status, expected 2"
+    ! ls "$WORK"/hits/*.hits > /dev/null 2>&1 || fail "a .hits file of an engine that ran no QML"
+}
+
 # Two files with the same name: qrc:/Main.qml fits app/Main.qml and other/Main.qml. The report warns and skips that
 # URL; Helper.qml from the same qrc folder is still right.
 function case_qrc_ambiguous() {

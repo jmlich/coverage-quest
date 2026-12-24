@@ -40,6 +40,7 @@ set(ROBUST_CASES
     symlink_root
     symlink_loop
     syntax_error
+    load_error
     qrc_ambiguous
     exclude
     exclude_invalid
