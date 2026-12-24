@@ -34,6 +34,16 @@ bool Counter::increment()
     return true;
 }
 
+bool Counter::decrement()
+{
+    if (m_value <= 0) {
+        return false;
+    }
+    m_value--;
+    emit valueChanged();
+    return true;
+}
+
 void Counter::reset()
 {
     m_value = 0;

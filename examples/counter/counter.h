@@ -18,6 +18,8 @@ public:
 
     Q_INVOKABLE bool increment();
     Q_INVOKABLE void reset();
+    // Not tested on purpose: the coverage report shows these lines as missed.
+    Q_INVOKABLE bool decrement();
 
 signals:
     void valueChanged();

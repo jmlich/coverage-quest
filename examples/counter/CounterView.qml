@@ -33,6 +33,17 @@ Item {
             }
         }
 
+        // Not tested on purpose: the coverage report shows this handler and Counter::decrement() as missed.
+        Button {
+            objectName: "removeButton"
+            text: qsTr("Remove")
+            onClicked: {
+                if (!counter.decrement()) {
+                    console.log(Format.emptyMessage())
+                }
+            }
+        }
+
         Button {
             id: resetButton
             objectName: "resetButton"
