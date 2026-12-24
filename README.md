@@ -84,8 +84,9 @@ gcovr -r . --json-add-tracefile build/cpp.json --cobertura-add-tracefile build/q
 With gcovr 8 or later, `--html-single-page coverage.html` writes the report as one page.
 
 [examples/counter](examples/counter) is a complete small project: an app with its QML in `qml.qrc`, a Qt Test, a
-Qt Quick Test and a UI scenario. A Remove button has no test, so the report shows missed lines in all three
-languages. Its [coverage.sh](examples/counter/coverage.sh) does all the steps:
+Qt Quick Test and a UI steps test. Its [README](examples/counter/README.md) explains the files. A Remove button has
+no test, so the report shows missed lines in all three languages. Its [coverage.sh](examples/counter/coverage.sh)
+does all the steps:
 
 ```
 File                                       Lines    Exec  Cover   Missing
@@ -120,7 +121,8 @@ An app built with `-fsanitize=address` runs under `coverage-quest` as it is. The
 
 `coverage-quest --steps FILE APP` runs the steps of a plain text file on the first window of the app: click, type,
 wait for a condition, check a value, save a screenshot. Then the app quits with exit code 0, or 1 when a step failed.
-See [doc/steps.md](doc/steps.md).
+The counter example has a [steps file](examples/counter/tests/steps/counter.steps) to try. See
+[doc/steps.md](doc/steps.md).
 
 ## Which lines count
 

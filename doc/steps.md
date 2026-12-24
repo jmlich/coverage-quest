@@ -1,51 +1,87 @@
 # UI test steps
 
-coverage-quest can drive a QML app with a scripted UI test: a plain text file of steps that click, type, check values
-and save screenshots. The steps run inside the unchanged app, so the test sees the real app with its real QML and
-models, and the coverage shows which QML lines the steps reached. Use the steps for:
+A steps file is a UI test of the whole app: a plain text file of steps that click, type, check values and save
+screenshots. The steps run inside the unchanged app, so the test sees the real app with its real QML and models. Under
+`coverage-quest` the same run also gives the QML coverage, so you see which parts of the UI the test reached.
+
+Unit tests (Qt Test, Qt Quick Test) load single components. The steps start the app as a user does, so they also
+cover `main.cpp`, the main QML file and the way the parts work together. Use the steps for:
 
 - a regression test of the user interface in `ctest` and in the CI,
-- the coverage of a UI test,
+- the coverage of the parts that no unit test loads,
 - screenshots of every page, for example before and after a change in a pull request.
 
-## Run the steps
+## Try the demo
 
-Start the app with `--steps`:
+The [counter example](../examples/counter) has a steps file,
+[counter.steps](../examples/counter/tests/steps/counter.steps). Build the app and run it with the steps:
 
 ```bash
-QT_QPA_PLATFORM=offscreen coverage-quest --steps tests/example.steps --shots shots example-app
+cmake -S examples/counter -B build-counter
+cmake --build build-counter
+coverage-quest --steps examples/counter/tests/steps/counter.steps --shots shots build-counter/counter
 ```
 
-The preloaded library starts the steps when the app shows its first window. These variables set the run:
-
-- `COVERAGE_QUEST_STEPS`: the steps file. `--steps FILE` sets it.
-- `COVERAGE_QUEST_SHOTS`: the folder for the screenshots; it is created when needed. `--shots DIR` sets it. Default:
-  the current folder.
-- `COVERAGE_QUEST_SHOT_COMMAND`: a program that saves the screenshot instead of the app, for example the screenshot
-  tool of a compositor. `shot` runs it with the path of the PNG file as its only argument. It must exit with 0.
-- `QT_QPA_PLATFORM=offscreen`: no screen is needed. Leave it out to watch the steps run in a window.
-
-The app prints each step. After the last step the app quits with exit code 0. At the first failed step it prints the
-reason and quits with exit code 1:
+A window opens, the steps click through the app, and the app quits. It prints each step with its line number:
 
 ```
-test steps: tests/example.steps, screenshots in shots
-step 1: waitfor rows.count === 4
-step 2: click cancelButton
-  FAILED: timeout after 5000 ms: no visible item with the id or objectName cancelButton
+step 5: size 320 200
+step 6: waitfor __window.width === 320
+step 9: waitfor counterView.value === 0
+step 10: shot 01-start
+  saved shots/01-start.png
+step 13: click incrementButton
+step 14: click incrementButton
+step 15: expect counterView.value === 2
+...
+test steps: PASS
+```
+
+When a step fails, the app prints the reason and quits with exit code 1:
+
+```
+step 3: expect counterView.value === 3
+  FAILED: expected true: counterView.value === 3 is false
 test steps: FAIL
 ```
 
-The step number is the line number in the file. The exit code reaches the shell only when `main()` of the app returns
-the value of `exec()`: `return app.exec();`.
+The QML lines of the run are in `coverage-quest-hits/`, as for any other run under `coverage-quest`. The report of
+the counter steps alone shows that they reach all of `CounterView.qml` except the handler of the **Remove** button,
+which the steps don't click.
 
-When the app quits before the last step is done, for example with `Qt.quit()`, it prints
-`test steps: FAILED: the app quit before the last step` and exits with 1. After `Qt.exit(0)` or
-`QCoreApplication::exit(0)` the exit code stays 0. So in CTest, check the output too:
+## Run the steps
+
+`coverage-quest --steps FILE [--shots DIR] APP [ARGS...]` starts APP and runs the steps when the app shows its first
+window. After the last step the app quits with exit code 0; at the first failed step, with exit code 1. The exit code
+reaches the shell only when `main()` of the app returns the value of `exec()`: `return app.exec();`.
+
+- `--shots DIR`: the folder for the screenshots; it is created when needed. Default: the current folder.
+- `QT_QPA_PLATFORM=offscreen`: no screen is needed, as in a CI. Leave it out to watch the steps in a window.
+- `COVERAGE_QUEST_SHOT_COMMAND`: a program that saves the screenshot instead of the app, for example the screenshot
+  tool of a compositor. `shot` runs it with the path of the PNG file as its only argument. It must exit with 0.
+
+`--steps` and `--shots` set the variables `COVERAGE_QUEST_STEPS` and `COVERAGE_QUEST_SHOTS`, which you can also set
+yourself.
+
+## Run the steps in CTest
+
+The counter example adds its steps as a test in [tests/CMakeLists.txt](../examples/counter/tests/CMakeLists.txt):
 
 ```cmake
-set_tests_properties(ui-test PROPERTIES PASS_REGULAR_EXPRESSION "test steps: PASS")
+find_package(coverage-quest)
+if(coverage-quest_FOUND)
+    add_test(NAME ui_counter
+        COMMAND coverage-quest::coverage-quest --hits ${COVERAGE_QUEST_HITS_DIR}
+            --steps ${CMAKE_CURRENT_SOURCE_DIR}/steps/counter.steps
+            --shots ${CMAKE_CURRENT_BINARY_DIR}/screenshots $<TARGET_FILE:counter>)
+    set_tests_properties(ui_counter PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        PASS_REGULAR_EXPRESSION "test steps: PASS")
+endif()
 ```
+
+`PASS_REGULAR_EXPRESSION` catches an app that ends before the last step with exit code 0, for example by
+`Qt.exit(0)`. When the app quits early with `Qt.quit()`, it prints
+`test steps: FAILED: the app quit before the last step` and exits with 1.
 
 ## The steps file
 
@@ -65,54 +101,50 @@ the line is its argument.
 | `drag X1 Y1 X2 Y2` | Presses at X1 Y1, moves to X2 Y2 in ten steps, releases: a swipe or a slow scroll. |
 | `type TEXT` | Sends the key presses of TEXT to the item with the active focus. |
 | `key NAME` | Sends one key: `Return`, `Backspace`, `Escape`, `Left`, `Right`, `Up` or `Down`. |
-| `shot NAME` | Saves the window to `COVERAGE_QUEST_SHOTS/NAME.png`. |
+| `shot NAME` | Saves the window to `NAME.png` in the screenshot folder. |
 
-Examples:
+The counter steps use `size`, `waitfor`, `click`, `expect` and `shot`. More examples:
 
 ```
-size 720 1280
-wait 500
-waitfor rows.count === 4 2000
-expect root.opened === "Carol"
+waitfor list.count === 4 2000
 js root.title = "Test"
-click okButton
 tap 250 30
-hold 60 160
 hold 60 160 800
 drag 170 160 250 160
+click nameField
 type Hello world
 key Return
-shot 01-main
 ```
 
-A number at the end of `waitfor` is the timeout, unless an operator stands before it: in
-`waitfor rows.count === 4` the 4 is part of the expression, and the timeout is 5000 ms.
+A number at the end of `waitfor` is the timeout, unless an operator stands before it: in `waitfor list.count === 4`
+the 4 is part of the expression, and the timeout is 5000 ms.
 
-The window gets its new size a moment after `size`. Wait for it before you use coordinates:
-`waitfor __window.width === 720`.
+The window gets its new size a moment after `size`. Wait for it before you use coordinates, as the counter steps do:
+`waitfor __window.width === 320`.
 
 `type` and `key` fail when no item has the active focus. Click a text field first to give it the focus.
 
 ## Expressions
 
-`waitfor`, `expect` and `js` take a QML expression. It is evaluated in the context of the root object of the main QML
-file: the window, when the QML file is a `Window` or `ApplicationWindow`, or the root item of a `QQuickView`. So the
-ids of the main QML file and the properties of the root object are visible, for example `pageStack`, or a model that
-the app sets as a context property. The imports of the main QML file are there too, so type names such as
-`ListView.Beginning` work. Two more names are there:
+`waitfor`, `expect` and `js` take a QML expression. It is evaluated in the context of the root object of the QML file
+that the app loads: the window, when the file is a `Window` or `ApplicationWindow`, or the root item of a
+`QQuickView`. So the expressions see:
 
-- `__window`: the window, for example `waitfor __window.height === 1280`.
-- `__steps.item(NAME)`: the first visible item with this id or `objectName`, as `click` finds it, or `null`. Use it
-  for items of other QML files, whose ids the expressions cannot see:
+- the ids of that QML file: `counterView` in the counter steps is the id of the `CounterView` in `main.qml`,
+- the properties of its root object, and the context properties of the app,
+- the imports of that file, so type names such as `ListView.Beginning` work,
+- `__window`: the window, for example `waitfor __window.height === 200`,
+- `__steps.item(NAME)`: the first visible item with this id or `objectName`, as `click` finds it, or `null`.
 
-  ```
-  expect __steps.item("rowLabel").text === "Alice"
-  expect __steps.item("no such item") === null
-  ```
+The ids of other QML files are not visible. Reach their items with `__steps.item()`, as the counter steps do for the
+label in `CounterView.qml`:
 
-An expression can be any JavaScript expression, for example
-`pageStack.currentItem.children[0].children.some(c => c.visible && c.headingText === "Open file")`.
-A step is always one line.
+```
+expect __steps.item("valueLabel").text === "2 / 5"
+expect __steps.item("no such item") === null
+```
+
+An expression can be any JavaScript expression, but a step is always one line.
 
 ## How items are found
 
@@ -122,31 +154,18 @@ A step is always one line.
 - is visible, with all its parents, and has a width and a height above 0,
 - has its center inside the window and inside each parent that clips, such as a `ListView` with `clip: true`.
 
-The id works also inside other QML files and delegates, where the expressions cannot see it. The root item of a QML
-file is found by the id given where it is used: with `Panel { id: myPanel }` in the main file, `click myPanel`
-works, but the id inside `Panel.qml` does not. A `Popup`, `Dialog` or `Drawer` is found by its own id or
-`objectName`.
+The id works also inside other QML files and delegates. The root item of a QML file is found by the id given where it
+is used: with `CounterView { id: counterView }` in `main.qml`, `click counterView` works, but an id inside
+`CounterView.qml` on its root item does not. A `Popup`, `Dialog` or `Drawer` is found by its own id or `objectName`.
 
 You don't need an `objectName` for most items: an id that the QML code has anyway is enough.
 
 In a list, every row has the same id, so `click row` takes the first row in view. To reach another row:
 
-- Use the view in an expression: `expect rows.itemAtIndex(2).children[0].text === "Carol"`.
-- Give the delegate an `objectName` made from the model data, when a step must click a given row:
-
-  ```qml
-  delegate: Rectangle {
-      id: row
-      objectName: "row " + modelData
-      ...
-  }
-  ```
-
-  ```
-  click row Carol
-  ```
-
-  The name may contain spaces: `click` takes the rest of the line.
+- Use the view in an expression: `expect list.itemAtIndex(2).children[0].text === "Carol"`.
+- Give the delegate an `objectName` made from the model data, and click it by that name: with
+  `objectName: "row " + modelData` in the delegate, `click row Carol` clicks the row of Carol. `click` takes the
+  rest of the line, so the name may contain spaces.
 - Tap its window coordinates with `tap`.
 
 `click` clicks the center of the item. It does not scroll the item into view and does not check that another item
@@ -154,32 +173,33 @@ covers it.
 
 ## Screenshots
 
-`shot NAME` saves the window, not the screen, as `COVERAGE_QUEST_SHOTS/NAME.png`. Start the names with a number, so
-that the files sort in the order of the steps: `shot 01-main`, `shot 02-settings`. Wait for animations before a shot,
-for example `waitfor pageStack.depth === 2 && !pageStack.busy` and then a short `wait`.
+`shot NAME` saves the window, not the screen. Start the names with a number, so that the files sort in the order of
+the steps: `shot 01-start`, `shot 02-two`. Wait for animations before a shot, for example with
+`waitfor stack.depth === 2 && !stack.busy` and then a short `wait`.
 
 The window grab shows only what the app draws. A transparent window, whose background the compositor draws, needs
 `COVERAGE_QUEST_SHOT_COMMAND` with the screenshot tool of the compositor.
 
 ## Tips
 
-- Run the app with its own home folder (`HOME` and the `XDG_*` folders), filled by a script before the test. Then the
-  data of the developer stays untouched, and every run starts from the same state.
+- Write in a comment at the top of the steps file what the steps cover and what they don't, as `counter.steps` does.
+- Set the window size with `size` in the first steps. The coordinates of `tap` and the screenshots depend on it.
+- Use `click` with an id rather than `tap` with coordinates: it still works when the layout changes.
 - Wait for a condition with `waitfor` instead of a long `wait`: it goes on as soon as the condition is true and says
   what was wrong when it fails. Use `wait` only before a `shot`, for animations.
-- Set the window size with `size` in the first steps. Coordinates of `tap` depend on it. Test portrait and landscape.
-- Use `click` with an id rather than `tap` with coordinates: it still works when the layout changes.
 - `js` can open a page directly, which is shorter than clicking through the app:
-  `js pageStack.push(Qt.resolvedUrl("pages/About.qml"))`.
+  `js stack.push(Qt.resolvedUrl("pages/About.qml"))`.
+- Run the app with its own home folder (`HOME` and the `XDG_*` folders), filled by a script before the test. Then the
+  data of the developer stays untouched, and every run starts from the same state.
 - An app that talks to services over D-Bus can run on a private bus: `dbus-run-session -- coverage-quest ...`.
-- Write in a comment at the top of the steps file what the steps cover and what they don't.
 
 ## Limits
 
 - One mouse pointer only: no multi-touch, so no pinch. The steps send mouse events, not touch events.
 - `drag` moves slowly, so a view scrolls by the distance of the drag but does not flick.
 - `key` knows only the seven keys above. No modifiers such as Shift or Ctrl.
-- The steps see one window, the first one the app shows. When it is hidden or deleted, as a splash screen, the
-  steps go on in another visible window of the app. Other windows, and the system UI, are out of reach.
+- The steps see one window, the first one the app shows. When it is hidden or deleted, as a splash screen, the steps
+  go on in another visible window of the app. Other windows, and the system UI, are out of reach.
 - No conditions or loops in the steps file. An expression can hold some logic.
 - The app quits after the last step, so a steps file is one complete test.
+- A `ListView` without `clip: true` can give a row that is outside the view but inside the window.

@@ -118,39 +118,32 @@ cmake --build build --target qml-coverage
 
 ## 5. Test the user interface
 
-The tests of parts 2 to 4 reach the QML that they load. The app's main window and its pages often need a test of
-the whole app. `coverage-quest --steps` runs a plain text file of steps in the unchanged app: click, type, wait for a
-condition, check a value, save a screenshot.
+The tests of parts 2 to 4 reach the QML that they load. The main window, and the way the parts work together, need a
+test of the whole app. `coverage-quest --steps` runs a plain text file of steps in the unchanged app: click, type,
+wait for a condition, check a value, save a screenshot. The same run gives the QML coverage.
 
-`tests/main.steps`:
-
-```
-# Adds two items and checks the counter.
-size 320 200
-waitfor counter.value === 0
-click addButton
-click addButton
-expect counter.value === 2
-shot 01-two-items
-```
-
-Run it:
+Try the demo of the counter example first:
 
 ```bash
-QT_QPA_PLATFORM=offscreen coverage-quest --hits build/qml-hits --steps tests/main.steps --shots build/shots ./build/app
+cmake -S examples/counter -B build-counter
+cmake --build build-counter
+coverage-quest --steps examples/counter/tests/steps/counter.steps --shots shots build-counter/counter
 ```
 
-The app quits after the last step with exit code 0, or with 1 at the first step that fails. Add it as a test in
-CMake:
+A part of [counter.steps](../examples/counter/tests/steps/counter.steps):
 
-```cmake
-add_test(NAME ui COMMAND coverage-quest::coverage-quest --hits ${COVERAGE_QUEST_HITS_DIR}
-    --steps ${CMAKE_CURRENT_SOURCE_DIR}/main.steps --shots ${CMAKE_BINARY_DIR}/shots $<TARGET_FILE:app>)
-set_tests_properties(ui PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen
-    PASS_REGULAR_EXPRESSION "test steps: PASS")
+```
+size 320 200
+waitfor counterView.value === 0
+shot 01-start
+click incrementButton
+click incrementButton
+expect counterView.value === 2
+shot 02-two
 ```
 
-All steps, how items are found and tips are in [steps.md](steps.md).
+The app quits after the last step with exit code 0, or with 1 at the first step that fails. Then write a steps file
+for your app and add it to CTest. [steps.md](steps.md) has all steps, the CTest setup, how items are found and tips.
 
 ## 6. Read the report
 
