@@ -43,6 +43,12 @@ coverage-quest-report --root . --hits build/qml-hits -o build/qml.xml
   the Cobertura report of every `.qml`, `.js` and `.mjs` file under `--root`. Hidden folders and build folders (with
   a `CMakeCache.txt`) are skipped; `--exclude` leaves out more. Qt's own QML files are never in the report.
 
+CTest kills a test at its `TIMEOUT` with SIGKILL, and its hits are lost. With CMake 3.27 or later, set the test
+properties `TIMEOUT_SIGNAL_NAME SIGTERM` and `TIMEOUT_SIGNAL_GRACE_PERIOD 2`, and the hits are written.
+
+A project with several platform flavors has QML files that the build does not use; they count as 0 %. Leave the other
+flavors out with `--exclude`.
+
 ## One report of C++, QML and JavaScript
 
 Build the C++ code with `--coverage`, run the tests under `coverage-quest`, then merge with gcovr. gcovr runs gcov
