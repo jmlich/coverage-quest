@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
+// SPDX-License-Identifier: LGPL-2.1-or-later
 // Spike: load one QML file with the line collector, then compare the hits with the "// hit" and "// miss" markers
 // in the file. Exit code 0 when all markers match.
 #include <QDir>
@@ -8,12 +8,60 @@
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QRegularExpression>
+#include <QSet>
 #include <QTextStream>
 #include <QTimer>
 #include <QUrl>
+#include <QtQml/private/qqmlcomponent_p.h>
+#include <QtQml/private/qv4script_p.h>
+#include <QtQml/private/qv4compileddata_p.h>
 #include <QtQml/private/qv4engine_p.h>
+#include <QtQml/private/qv4executablecompilationunit_p.h>
 
 #include "linecollector.h"
+
+// Q13: the lines with code in a file, from the line tables of its compiled functions. The file is compiled, not run.
+static QSet<int> compiledLines(QQmlEngine* engine, const QUrl& url)
+{
+    const QV4::CompiledData::Unit* unit = nullptr;
+    QQmlComponent component(engine);
+    QQmlRefPointer<QV4::ExecutableCompilationUnit> module;
+    QV4::Script* script = nullptr;
+    if (url.path().endsWith(".qml")) {
+        component.loadUrl(url, QQmlComponent::PreferSynchronous);
+        if (component.isReady()) {
+            unit = QQmlComponentPrivate::get(&component)->compilationUnit()->unitData();
+        }
+    } else if (url.path().endsWith(".mjs")) {
+        module = engine->handle()->compileModule(url);
+        if (module) {
+            unit = module->unitData();
+        }
+    } else {
+        const QString path = url.isLocalFile() ? url.toLocalFile() : ":" + url.path();
+        QString error;
+        script = QV4::Script::createFromFileOrCache(engine->handle(), nullptr, path, url, &error);
+        if (script != nullptr) {
+            unit = script->compilationUnit->unitData();
+        } else {
+            qWarning().noquote() << error;
+        }
+    }
+    QSet<int> lines;
+    if (unit == nullptr) {
+        qWarning().noquote() << "cannot compile" << url.toString() << component.errorString();
+        return lines;
+    }
+    for (quint32 i = 0; i < unit->functionTableSize; i++) {
+        const QV4::CompiledData::Function* function = unit->functionAt(i);
+        const QV4::CompiledData::CodeOffsetToLineAndStatement* table = function->lineAndStatementNumberTable();
+        for (quint32 j = 0; j < function->nLineAndStatementNumbers; j++) {
+            lines.insert(qAbs(int(table[j].line)));
+        }
+    }
+    delete script;
+    return lines;
+}
 
 int main(int argc, char* argv[])
 {
@@ -66,6 +114,8 @@ int main(int argc, char* argv[])
     const QDir dir = sourcesDir.isEmpty() ? QFileInfo(url.toLocalFile()).dir() : QDir(sourcesDir);
     const QStringList sources = dir.entryList(QStringList() << "*.qml" << "*.js" << "*.mjs", QDir::Files);
     static const QRegularExpression marker("//\\s*(hit|miss)\\b");
+    // Q13 and Q15: a line with only brackets, commas and semicolons is not counted.
+    static const QRegularExpression bracketsOnly("^[\\s(){}\\[\\],;]*(//.*)?$");
     for (const QString& name : sources) {
         const QString path = dir.filePath(name);
         QFile f(path);
@@ -79,10 +129,57 @@ int main(int argc, char* argv[])
                 fileHits = collector->hits[key];
             }
         }
+        const QUrl fileUrl = sourcesDir.isEmpty() || !arg.startsWith("qrc:") ? QUrl::fromLocalFile(path)
+                                                                                : url.resolved(QUrl(name));
+        QSet<int> code = compiledLines(&engine, fileUrl);
+        QList<int> dropped;
+        for (int line : code) {
+            if (line > 0 && line <= lines.size() && bracketsOnly.match(lines[line - 1]).hasMatch()) {
+                dropped.append(line);
+            }
+        }
+        for (int line : dropped) {
+            code.remove(line);
+        }
+        int hitCount = 0;
+        for (int line : code) {
+            if (fileHits.value(line) > 0) {
+                hitCount++;
+            }
+        }
+        if (dump) {
+            QList<int> sorted = code.values();
+            std::sort(sorted.begin(), sorted.end());
+            std::sort(dropped.begin(), dropped.end());
+            QTextStream out(stdout);
+            out << "CODE " << name << ":";
+            for (int line : sorted) {
+                out << " " << line;
+            }
+            out << " DROPPED:";
+            for (int line : dropped) {
+                out << " " << line;
+            }
+            out << "\n";
+        }
+        QTextStream(stdout) << "LINES " << name << " " << hitCount << "/" << code.size() << "\n";
+        // A run line that is not a code line, or the reverse, would break the report.
+        for (auto it = fileHits.cbegin(); it != fileHits.cend(); ++it) {
+            if (!code.contains(it.key()) && !dropped.contains(it.key())) {
+                failures++;
+                QTextStream(stdout) << "FAIL " << name << ":" << it.key() << " ran, but is no code line: "
+                                    << lines.value(it.key() - 1).trimmed() << "\n";
+            }
+        }
         for (int i = 0; i < lines.size(); i++) {
             QRegularExpressionMatch m = marker.match(lines[i]);
             if (!m.hasMatch()) {
                 continue;
+            }
+            if (!code.contains(i + 1)) {
+                failures++;
+                QTextStream(stdout) << "FAIL " << name << ":" << i + 1 << " marked, but is no code line: "
+                                    << lines[i].trimmed() << "\n";
             }
             const bool expectHit = m.captured(1) == "hit";
             const bool wasHit = fileHits.value(i + 1) > 0;
