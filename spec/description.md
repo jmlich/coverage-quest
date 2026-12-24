@@ -74,6 +74,7 @@ Two deliverables `[user]`:
 | The collector uses the QML engine hook `QV4::Debugging::Debugger`, not rewritten files. | `[user 2026-12-03]` | Private API: may break between Qt minor versions. Proven on Qt 6.10 by the spike (Q11). |
 | Qt itself is not modified. | `[user 2026-12-03]` | Rules out patches to the engine if the hook misses lines. |
 | Name `coverage-quest`, hosted on GitHub. | `[user 2026-12-03]` | |
+| The steps runner starts from a copy of libglacierapp `src/teststeps.cpp` and `doc/test-steps.md` (the user's code), adjusted as needed. | `[user 2026-12-24]` | Q5. |
 | License LGPL-2.1-or-later. | `[user 2026-12-24]` | C4; replaces GPL-2.0-or-later and GPL-3.0-or-later. Same family as libglacierapp. |
 | No code change in the app: `LD_PRELOAD` of the coverage-quest library starts steps and QML coverage. Fallback: one `CoverageQuest::attach(engine, window)` call in `main.cpp`. | `[user 2026-12-24]` | Q6. Route not tested yet (spike). |
 | Qt 6.10 first, other versions later. | `[user 2026-12-03]` | Nemo may need another version. |

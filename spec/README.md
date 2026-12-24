@@ -19,8 +19,7 @@ Also answered 2026-12-03: Q10 (100 % of `tst_*`), Q6 (CMake example first), Q5 (
 
 Still open, in the order to ask:
 
-1. Q5 - the amazfish steps library is read (2026-12-24); decide how it moves into coverage-quest.
-2. Q13 - the method works in the spike; the user reviews which lines count.
+1. Q13 - the method works in the spike; the user reviews which lines count.
 
 Q16: `objectName` first, more selector kinds later.
 
