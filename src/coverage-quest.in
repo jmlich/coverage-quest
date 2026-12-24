@@ -1,0 +1,32 @@
+#!/bin/bash
+# Runs an app with QML line coverage, like valgrind runs an app with its checks.
+# Usage: coverage-quest [--hits DIR] APP [ARGS...]
+# Each QML engine of the app writes the lines it ran to DIR/APP-PID-N.hits (default: ./coverage-quest-hits).
+# The files add up over many runs, as gcov .gcda files do; coverage-quest-report reads them all.
+set -u
+
+function usage() {
+    echo "Usage: coverage-quest [--hits DIR] APP [ARGS...]" >&2
+    exit 2
+}
+
+HITS_DIR=coverage-quest-hits
+if [ "${1:-}" = "--hits" ]; then
+    [ $# -ge 2 ] || usage
+    HITS_DIR=$2
+    shift 2
+fi
+[ $# -ge 1 ] || usage
+
+BIN_DIR=$(dirname "$(readlink -f "$0")")
+LIBRARY=$BIN_DIR/../@COVERAGE_QUEST_LIBDIR@/libcoverage-quest.so
+if [ ! -f "$LIBRARY" ]; then
+    echo "coverage-quest: $LIBRARY is missing" >&2
+    exit 2
+fi
+
+mkdir -p "$HITS_DIR"
+COVERAGE_QUEST_DIR=$(readlink -f "$HITS_DIR")
+export COVERAGE_QUEST_DIR
+export LD_PRELOAD="$(readlink -f "$LIBRARY")${LD_PRELOAD:+:$LD_PRELOAD}"
+exec "$@"

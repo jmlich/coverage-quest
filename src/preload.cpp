@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// The library that the coverage-quest command preloads (LD_PRELOAD) into an unchanged Qt app.
+//
+// When the app creates its QCoreApplication, the library starts its own QML debug connector. Qt gives every QML engine
+// to the connector before the engine loads any QML, and the connector sets a line collector on the engine. When the
+// engine is deleted, the collector writes the lines that ran to COVERAGE_QUEST_DIR/APP-PID-N.hits, one
+// "URL<TAB>LINE<TAB>COUNT" line each.
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJSEngine>
+#include <QQmlDebuggingEnabler>
+#include <QTextStream>
+#include <QtPlugin>
+#include <QtQml/private/qqmldebugconnector_p.h>
+#include <QtQml/private/qv4engine_p.h>
+
+#include "linecollector.h"
+
+// A line collector that writes its hits when its engine deletes it. That is after the last QML code of the engine,
+// also after Component.onDestruction.
+class FileCollector : public LineCollector {
+    Q_OBJECT
+public:
+    FileCollector(QV4::ExecutionEngine* engine, const QString& outputFile)
+        : LineCollector(engine)
+        , m_outputFile(outputFile)
+    {
+    }
+
+    ~FileCollector() override
+    {
+        QFile file(m_outputFile);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            qWarning("coverage-quest: cannot write %s", qPrintable(m_outputFile));
+            return;
+        }
+        QTextStream out(&file);
+        for (auto it = hits.cbegin(); it != hits.cend(); ++it) {
+            for (auto line = it.value().cbegin(); line != it.value().cend(); ++line) {
+                out << it.key() << "\t" << line.key() << "\t" << line.value() << "\n";
+            }
+        }
+    }
+
+private:
+    QString m_outputFile;
+};
+
+class CoverageQuestConnector : public QQmlDebugConnector {
+    Q_OBJECT
+public:
+    bool blockingMode() const override { return false; }
+    QQmlDebugService* service(const QString&) const override { return nullptr; }
+    bool addService(const QString&, QQmlDebugService*) override { return false; }
+    bool removeService(const QString&) override { return false; }
+    bool open(const QVariantHash&) override { return true; }
+    bool hasEngine(QJSEngine* engine) const override { return m_engines.contains(engine); }
+
+    void addEngine(QJSEngine* engine) override
+    {
+        m_engines.append(engine);
+        m_engineCount++;
+
+        QString dir = qEnvironmentVariable("COVERAGE_QUEST_DIR");
+        if (dir.isEmpty()) {
+            dir = QStringLiteral("coverage-quest-hits");
+        }
+        QDir().mkpath(dir);
+        // The name is chosen now: when the engine is deleted, QCoreApplication may be gone.
+        const QString app = QFileInfo(QCoreApplication::applicationFilePath()).fileName();
+        const QString outputFile = QStringLiteral("%1/%2-%3-%4.hits")
+                                       .arg(QDir(dir).absolutePath(), app)
+                                       .arg(QCoreApplication::applicationPid())
+                                       .arg(m_engineCount);
+
+        QV4::ExecutionEngine* v4 = engine->handle();
+        v4->setDebugger(new FileCollector(v4, outputFile));
+    }
+
+    // The engine still runs Component.onDestruction after this call; the collector writes its hits later.
+    void removeEngine(QJSEngine* engine) override { m_engines.removeAll(engine); }
+
+private:
+    QList<QJSEngine*> m_engines;
+    int m_engineCount = 0;
+};
+
+class CoverageQuestConnectorFactory : public QQmlDebugConnectorFactory {
+    Q_OBJECT
+    Q_PLUGIN_METADATA(IID QQmlDebugConnectorFactory_iid FILE "connector.json")
+public:
+    QQmlDebugConnector* create(const QString& key) override
+    {
+        if (key == QLatin1String("CoverageQuestConnector")) {
+            return new CoverageQuestConnector;
+        }
+        return nullptr;
+    }
+};
+
+Q_IMPORT_PLUGIN(CoverageQuestConnectorFactory)
+
+static void startConnector()
+{
+    QQmlDebuggingEnabler::enableDebugging(false);
+    // None of the Qt debug services (debugger, profiler, inspector) are loaded: only the line collector is needed.
+    QQmlDebuggingEnabler::setServices(QStringList() << QStringLiteral("CoverageQuestNoServices"));
+    if (!QQmlDebuggingEnabler::startDebugConnector(QStringLiteral("CoverageQuestConnector"))) {
+        qWarning("coverage-quest: the QML debug connector did not start; is -qmljsdebugger given?");
+    }
+}
+Q_COREAPP_STARTUP_FUNCTION(startConnector)
+
+#include "preload.moc"
