@@ -3,7 +3,7 @@ find_package(Qt6 6.10 REQUIRED COMPONENTS Gui Quick)
 # The UI test-steps runner (doc/steps.md). Position-independent, so it can be linked into the preloaded library.
 add_library(teststeps STATIC teststeps.cpp teststeps.h)
 target_include_directories(teststeps PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(teststeps PUBLIC Qt6::Quick)
+target_link_libraries(teststeps PUBLIC Qt6::Quick PRIVATE Qt6::QmlPrivate)
 set_target_properties(teststeps PROPERTIES
     POSITION_INDEPENDENT_CODE ON
     CXX_VISIBILITY_PRESET hidden

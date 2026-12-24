@@ -90,7 +90,8 @@ The window gets its new size a moment after `size`. Wait for it before you use c
 `waitfor`, `expect` and `js` take a QML expression. It is evaluated in the context of the root object of the main QML
 file: the window, when the QML file is a `Window` or `ApplicationWindow`, or the root item of a `QQuickView`. So the
 ids of the main QML file and the properties of the root object are visible, for example `pageStack`, or a model that
-the app sets as a context property. Two more names are there:
+the app sets as a context property. The imports of the main QML file are there too, so type names such as
+`ListView.Beginning` work. Two more names are there:
 
 - `__window`: the window, for example `waitfor __window.height === 1280`.
 - `__steps.item(NAME)`: the first visible item with this id or `objectName`, as `click` finds it, or `null`. Use it

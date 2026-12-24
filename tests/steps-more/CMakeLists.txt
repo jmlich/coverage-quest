@@ -49,10 +49,10 @@ add_more_steps(more-lookup-popup-bug lookup-popup.steps ${PLAINAPP} ${CMAKE_CURR
 add_more_steps(more-lookup-scrolled-row-bug lookup-scrolled-row.steps ${PLAINAPP}
     ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
 add_more_steps(more-lookup-empty-name-bug lookup-empty-name.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
-add_more_steps(more-expression-type-names-bug expression-type-names.steps ${PLAINAPP}
+add_more_steps(more-expression-type-names expression-type-names.steps ${PLAINAPP}
     ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
 set_tests_properties(more-lookup-popup-bug more-lookup-scrolled-row-bug more-lookup-empty-name-bug
-    more-expression-type-names-bug PROPERTIES WILL_FAIL TRUE)
+    PROPERTIES WILL_FAIL TRUE)
 
 # 3. Windows
 add_more_steps(more-quick-view view.steps ${VIEWAPP} ${CMAKE_CURRENT_SOURCE_DIR}/view.qml)

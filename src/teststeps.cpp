@@ -19,6 +19,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QTimer>
+#include <QtQml/private/qqmlcontextdata_p.h>
 
 static const int pollInterval = 50;
 static const int defaultTimeout = 5000;
@@ -67,9 +68,12 @@ bool TestSteps::useWindow(QQuickWindow* window)
     }
     m_window = window;
     m_rootObject = rootObject;
-    // A context of our own, so that __steps and __window do not change the contexts of the app.
+    // A context of our own, so that __steps and __window do not change the contexts of the app. It gets the imports
+    // of the QML file, so that type names such as ListView.Beginning are known.
     delete m_context;
-    m_context = new QQmlContext(qmlContext(rootObject), this);
+    QQmlContext* rootContext = qmlContext(rootObject);
+    m_context = new QQmlContext(rootContext, this);
+    QQmlContextData::get(m_context)->setImports(QQmlContextData::get(rootContext)->imports());
     m_context->setContextProperty("__steps", this);
     m_context->setContextProperty("__window", window);
 

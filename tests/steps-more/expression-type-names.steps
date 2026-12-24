@@ -1,4 +1,3 @@
-# BUG or limit: the expressions run in a context made in C++, which has no imports, so type names such as
-# ListView.Beginning or Popup.CloseOnEscape are not defined. Qt.* works.
+# Type names of the imports of the main QML file, such as ListView.Beginning, are known in the expressions.
 expect Qt.AlignLeft === 1
 expect ListView.Beginning === 0
