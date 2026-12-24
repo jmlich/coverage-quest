@@ -1,0 +1,4 @@
+# Qt.exit(0) ends the event loop with its own exit code 0: the steps can only print that they failed
+js Qt.exit(0)
+wait 500
+expect false

@@ -39,6 +39,14 @@ test steps: FAIL
 The step number is the line number in the file. The exit code reaches the shell only when `main()` of the app returns
 the value of `exec()`: `return app.exec();`.
 
+When the app quits before the last step is done, for example with `Qt.quit()`, it prints
+`test steps: FAILED: the app quit before the last step` and exits with 1. After `Qt.exit(0)` or
+`QCoreApplication::exit(0)` the exit code stays 0. So in CTest, check the output too:
+
+```cmake
+set_tests_properties(ui-test PROPERTIES PASS_REGULAR_EXPRESSION "test steps: PASS")
+```
+
 ## The steps file
 
 One step per line. Empty lines and lines that start with `#` are ignored. The first word is the step, the rest of

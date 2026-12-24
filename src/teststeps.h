@@ -47,15 +47,19 @@ public:
     TestSteps(QQuickWindow* window, const QString& stepsFile, const QString& outputDir, const QString& shotCommand);
 
     Q_INVOKABLE QQuickItem* item(const QString& name);
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
     void start();
     bool useWindow(QQuickWindow* window);
     bool followVisibleWindow();
     QObject* findRootObject(QQuickWindow* window);
+    void quitBeforeEnd();
     void runNextStep();
+    bool hasNextStep() const;
     void runStep(const QString& command, const QString& argument);
     void stepDone();
+    void pass();
     void fail(const QString& reason);
     void poll(const QString& command, const QString& argument);
     bool evaluate(const QString& expression, QVariant* value, QString* error);
@@ -79,6 +83,9 @@ private:
     QString m_lastError;
     ulong m_timestamp = 0;
     QTextStream m_out;
+    bool m_lastStepDone = false;
+    // PASS or FAIL is printed
+    bool m_finished = false;
 };
 
 #endif // TESTSTEPS_H

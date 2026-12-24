@@ -1,0 +1,3 @@
+# The app quits in the last step, as a click on a quit button: the steps pass
+expect root.clicks === 0
+js Qt.quit()

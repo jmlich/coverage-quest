@@ -39,6 +39,34 @@ TestSteps::TestSteps(QQuickWindow* window, const QString& stepsFile, const QStri
     // The window may be still empty here: QML fills it before the event loop runs. QCoreApplication::exit() also
     // works only in a running event loop.
     QTimer::singleShot(0, this, &TestSteps::start);
+    QCoreApplication::instance()->installEventFilter(this);
+    // QCoreApplication::exit() ends the event loop with no Quit event, so its exit code cannot be changed.
+    connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, [this]() {
+        if (!m_finished) {
+            quitBeforeEnd();
+        }
+    });
+}
+
+// The app quits by itself (Qt.quit(), the last window closed): before the last step is done, the steps fail.
+bool TestSteps::eventFilter(QObject* watched, QEvent* event)
+{
+    if (event->type() != QEvent::Quit || watched != QCoreApplication::instance() || m_finished) {
+        return false;
+    }
+    if (m_lastStepDone) {
+        pass();
+    } else {
+        quitBeforeEnd();
+        QCoreApplication::exit(1);
+    }
+    return true;
+}
+
+void TestSteps::quitBeforeEnd()
+{
+    m_finished = true;
+    m_out << "test steps: FAILED: the app quit before the last step" << Qt::endl;
 }
 
 void TestSteps::start()
@@ -126,6 +154,10 @@ QQuickItem* TestSteps::item(const QString& name)
 
 void TestSteps::runNextStep()
 {
+    // The event loop runs the events it has before it ends.
+    if (m_finished) {
+        return;
+    }
     while (m_index < m_lines.size()) {
         const QString line = m_lines.at(m_index).trimmed();
         m_index++;
@@ -138,8 +170,18 @@ void TestSteps::runNextStep()
         runStep(command, argument);
         return;
     }
-    m_out << "test steps: PASS" << Qt::endl;
-    QCoreApplication::exit(0);
+    pass();
+}
+
+bool TestSteps::hasNextStep() const
+{
+    for (int i = m_index; i < m_lines.size(); i++) {
+        const QString line = m_lines.at(i).trimmed();
+        if (!line.isEmpty() && !line.startsWith(QLatin1Char('#'))) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void TestSteps::runStep(const QString& command, const QString& argument)
@@ -286,11 +328,20 @@ void TestSteps::runStep(const QString& command, const QString& argument)
 
 void TestSteps::stepDone()
 {
+    m_lastStepDone = !hasNextStep();
     QTimer::singleShot(0, this, &TestSteps::runNextStep);
+}
+
+void TestSteps::pass()
+{
+    m_finished = true;
+    m_out << "test steps: PASS" << Qt::endl;
+    QCoreApplication::exit(0);
 }
 
 void TestSteps::fail(const QString& reason)
 {
+    m_finished = true;
     m_out << "  FAILED: " << reason << Qt::endl;
     m_out << "test steps: FAIL" << Qt::endl;
     QCoreApplication::exit(1);
@@ -299,6 +350,9 @@ void TestSteps::fail(const QString& reason)
 // Checks the condition of waitfor or click again every pollInterval until it holds or the timeout runs out.
 void TestSteps::poll(const QString& command, const QString& argument)
 {
+    if (m_finished) {
+        return;
+    }
     // A number at the end is the timeout, unless an operator stands before it: "count === 1" has no timeout.
     QString expression = argument;
     int timeout = defaultTimeout;
