@@ -10,6 +10,9 @@ screenshots.
 - Files that never ran show 0 %, not "no data".
 - The report is Cobertura XML, so gcovr merges it with the gcov results of the C++ code into one report.
 
+To start, read the [user guide](doc/user-guide.md): from a project with tests to one HTML report, step by step. This
+README is the short reference.
+
 Status: first version, Linux, Qt 6.10. See [PROGRESS.md](PROGRESS.md) and [TODO.md](TODO.md).
 
 ## Build and install
@@ -78,15 +81,18 @@ gcovr -r . build --json build/cpp.json
 gcovr -r . --json-add-tracefile build/cpp.json --cobertura-add-tracefile build/qml.xml --html-details coverage.html
 ```
 
+With gcovr 8 or later, `--html-single-page coverage.html` writes the report as one page.
+
 [examples/counter](examples/counter) is a complete small project: an app with its QML in `qml.qrc`, a Qt Test, a
-Qt Quick Test and a UI scenario. Its [coverage.sh](examples/counter/coverage.sh) does all the steps:
+Qt Quick Test and a UI scenario. A Remove button has no test, so the report shows missed lines in all three
+languages. Its [coverage.sh](examples/counter/coverage.sh) does all the steps:
 
 ```
 File                                       Lines    Exec  Cover   Missing
 ------------------------------------------------------------------------------
-counter.cpp                                   22      22   100%
-CounterView.qml                                8       8   100%
-format.js                                      4       4   100%
+counter.cpp                                   28      22    78%   37,39-40,42-44
+CounterView.qml                               11       8    72%   40-42
+format.js                                      5       4    80%   5
 main.cpp                                       9       8    88%   14
 main.qml                                       1       1   100%
 tests/qml/tst_CounterView.qml                 20      20   100%
@@ -139,8 +145,8 @@ markers; the tests check the report against them.
 - QML debugging with `-qmljsdebugger` or Qt Creator does not work at the same time.
 - With the library, the QML engine runs bytecode only, also for functions compiled to C++: tests run slower.
 - `WorkerScript` code and QML created from strings with `Qt.createQmlObject()` are not in the report.
-- Several source files with the same name in different folders can make a qrc URL ambiguous; the report then
-  skips it with a warning.
+- A qrc URL that fits several source files, and that no `.qrc` file under `--root` maps, is skipped with a
+  warning.
 
 ## License
 
