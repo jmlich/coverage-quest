@@ -105,3 +105,11 @@ endif()
 
 add_subdirectory(steps)
 add_subdirectory(robustness)
+
+# The preloaded library must export no class of its own (TestSteps, LineCollector...).
+find_program(NM nm)
+if(NM)
+    add_test(NAME preload_exports_nothing
+        COMMAND ${CMAKE_COMMAND} -DNM=${NM} -DLIBRARY=$<TARGET_FILE:coverage-quest-preload>
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/expect-no-exports.cmake)
+endif()

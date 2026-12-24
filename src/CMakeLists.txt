@@ -4,7 +4,11 @@ find_package(Qt6 6.10 REQUIRED COMPONENTS Gui Quick)
 add_library(teststeps STATIC teststeps.cpp teststeps.h)
 target_include_directories(teststeps PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(teststeps PUBLIC Qt6::Quick)
-set_target_properties(teststeps PROPERTIES POSITION_INDEPENDENT_CODE ON)
+set_target_properties(teststeps PROPERTIES
+    POSITION_INDEPENDENT_CODE ON
+    CXX_VISIBILITY_PRESET hidden
+    VISIBILITY_INLINES_HIDDEN ON
+)
 
 # The library that the coverage-quest command preloads into the app (LD_PRELOAD).
 add_library(coverage-quest-preload SHARED
@@ -15,7 +19,12 @@ add_library(coverage-quest-preload SHARED
 # The debug connector is a static plugin inside the library, so no QT_PLUGIN_PATH is needed.
 target_compile_definitions(coverage-quest-preload PRIVATE QT_STATICPLUGIN)
 target_link_libraries(coverage-quest-preload PRIVATE Qt6::Core Qt6::Qml Qt6::QmlPrivate Qt6::Quick teststeps)
+# The library exports nothing: its classes must not replace classes of the app with the same name, such as the
+# TestSteps class of libglacierapp.
+target_link_options(coverage-quest-preload PRIVATE -Wl,--exclude-libs,ALL)
 set_target_properties(coverage-quest-preload PROPERTIES
+    CXX_VISIBILITY_PRESET hidden
+    VISIBILITY_INLINES_HIDDEN ON
     OUTPUT_NAME coverage-quest
     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${COVERAGE_QUEST_LIBDIR}
 )
