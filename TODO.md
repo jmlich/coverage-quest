@@ -14,7 +14,7 @@ Everything that was asked for and is not done yet. Not in order of priority.
 ## Tests of the framework
 
 - [x] The full QML feature list from the Qt documentation, one small project per feature (spec/qml-features.md).
-- [ ] Fixtures for C++ types in QML (`QML_ELEMENT`, `Q_INVOKABLE`) and context properties.
+- [x] Fixtures for C++ types in QML (`QML_ELEMENT`, `Q_INVOKABLE`) and context properties (tests/cpptypes).
 - [ ] Report QML created from strings (`Qt.createQmlObject`); today the hits go to a file that does not exist.
 - [ ] Reuse the qoverage tests (keep GPL-3.0-only, SPDX headers); contribute improvements back.
 

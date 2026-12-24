@@ -83,6 +83,18 @@ add_coverage_test(qrc_imports ${CMAKE_CURRENT_SOURCE_DIR}/features/imports $<TAR
     qrc:/imports/main.qml)
 add_coverage_test(module ${CMAKE_CURRENT_SOURCE_DIR}/module $<TARGET_FILE:moduleapp>)
 
+# C++ types in QML: QML_ELEMENT, qmlRegisterType(), Q_INVOKABLE, signals, a context property, setInitialProperties().
+qt_add_executable(cpptypesapp cpptypes/main.cpp)
+qt_add_qml_module(cpptypesapp
+    URI CppTypes
+    SOURCES cpptypes/cpptypes.h
+    QML_FILES cpptypes/qml/Main.qml
+)
+# The generated type registration includes cpptypes.h by its name.
+target_include_directories(cpptypesapp PRIVATE cpptypes)
+target_link_libraries(cpptypesapp PRIVATE Qt6::Gui Qt6::Qml Qt6::Quick)
+add_coverage_test(cpptypes ${CMAKE_CURRENT_SOURCE_DIR}/cpptypes/qml $<TARGET_FILE:cpptypesapp>)
+
 # A .qrc that maps an alias to a file of another name, and a nested git repository that the report must skip.
 qt_add_resources(QRCALIAS_SOURCES qrcalias/qrcalias.qrc)
 target_sources(plainapp PRIVATE ${QRCALIAS_SOURCES})

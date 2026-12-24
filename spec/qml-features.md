@@ -3,9 +3,9 @@
 Source: [The QML Reference](https://doc.qt.io/qt-6/qmlreference.html), Qt 6.11, plus the Qt Quick types that run
 code. Each feature gets a small project (fixture) with `// hit` and `// miss` markers in `tests/features/`.
 
-Status: the folder in `tests/features/` that covers the feature (`module` is `tests/module/`, `qrc_*` are tests of
-`tests/CMakeLists.txt`); **todo** = no fixture yet; **later** = after the first release; **none** = no code runs, so
-no line is counted.
+Status: the folder in `tests/features/` that covers the feature (`module` is `tests/module/`, `cpptypes` is
+`tests/cpptypes/`, `qrc_*` are tests of `tests/CMakeLists.txt`); **todo** = no fixture yet; **later** = after the first
+release; **none** = no code runs, so no line is counted.
 
 ## The QML language
 
@@ -39,8 +39,8 @@ no line is counted.
 | Sequence types (`list<int>`, JS arrays to C++) | Sequence types | sequence-types | |
 | Type assertions `as`, `instanceof` | Type annotations and assertions | type-assertions | |
 | Namespaces | Namespaces | namespaces | |
-| C++ types: `QML_ELEMENT`, `qmlRegisterType`, `Q_INVOKABLE`, `Q_ENUM` | Defining QML types from C++ | todo | Calls into C++ count as C++ lines (gcov). |
-| Context properties | Embedding C++ objects with context properties | todo | |
+| C++ types: `QML_ELEMENT`, `qmlRegisterType`, `Q_INVOKABLE`, `Q_ENUM` | Defining QML types from C++ | cpptypes | Calls into C++ count as C++ lines (gcov). |
+| Context properties, `setInitialProperties()` | Embedding C++ objects with context properties | cpptypes | |
 | QML modules (`qt_add_qml_module`, qmldir) vs `.qrc` | QML modules | module, qrc_basic, qrc_imports | Both must work. |
 
 ## JavaScript in QML
