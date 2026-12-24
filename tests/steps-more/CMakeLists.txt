@@ -45,14 +45,11 @@ add_more_steps(more-controls controls.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_D
 add_more_steps(more-lookup lookup.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
 add_steps_check(more-lookup-hidden-click 1 "timeout after 5000 ms: no visible item with the id or objectName hiddenItem"
     ${CMAKE_CURRENT_SOURCE_DIR}/lookup-hidden-click.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
-add_more_steps(more-lookup-popup-bug lookup-popup.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
-add_more_steps(more-lookup-scrolled-row-bug lookup-scrolled-row.steps ${PLAINAPP}
-    ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
-add_more_steps(more-lookup-empty-name-bug lookup-empty-name.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
+add_more_steps(more-lookup-popup lookup-popup.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
+add_more_steps(more-lookup-scrolled-row lookup-scrolled-row.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
+add_more_steps(more-lookup-empty-name lookup-empty-name.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
 add_more_steps(more-expression-type-names expression-type-names.steps ${PLAINAPP}
     ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
-set_tests_properties(more-lookup-popup-bug more-lookup-scrolled-row-bug more-lookup-empty-name-bug
-    PROPERTIES WILL_FAIL TRUE)
 
 # 3. Windows
 add_more_steps(more-quick-view view.steps ${VIEWAPP} ${CMAKE_CURRENT_SOURCE_DIR}/view.qml)

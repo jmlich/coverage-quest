@@ -368,17 +368,46 @@ static bool hasName(QQuickItem* item, const QString& name)
         return true;
     }
     QQmlContext* context = qmlContext(item);
-    return context && context->nameForObject(item) == name;
+    if (context && context->nameForObject(item) == name) {
+        return true;
+    }
+    // A Popup, Dialog or Drawer is no item: its popup item has the popup as its parent object.
+    QObject* popup = item->parent();
+    if (popup && item->inherits("QQuickPopupItem")) {
+        QQmlContext* popupContext = qmlContext(popup);
+        return popup->objectName() == name || (popupContext && popupContext->nameForObject(popup) == name);
+    }
+    return false;
+}
+
+// The center of the item, where click clicks, is in the window and not cut off by a clipping parent such as a
+// ListView or a Flickable.
+static bool isInView(QQuickItem* item)
+{
+    const QPointF center = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+    if (!QRectF(QPointF(0, 0), item->window()->size()).contains(center)) {
+        return false;
+    }
+    for (QQuickItem* parent = item->parentItem(); parent; parent = parent->parentItem()) {
+        if (parent->clip() && !parent->contains(parent->mapFromScene(center))) {
+            return false;
+        }
+    }
+    return true;
 }
 
 QQuickItem* TestSteps::findVisibleItem(QQuickItem* parent, const QString& name)
 {
+    // Every item with no id and no objectName has the empty name.
+    if (name.isEmpty()) {
+        return nullptr;
+    }
     const QList<QQuickItem*> children = parent->childItems();
     for (QQuickItem* child : children) {
         if (!child->isVisible()) {
             continue;
         }
-        if (hasName(child, name) && child->width() > 0 && child->height() > 0) {
+        if (hasName(child, name) && child->width() > 0 && child->height() > 0 && isInView(child)) {
             return child;
         }
         QQuickItem* found = findVisibleItem(child, name);

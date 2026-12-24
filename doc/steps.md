@@ -111,15 +111,17 @@ A step is always one line.
 `click NAME` and `__steps.item(NAME)` search the items of the window in tree order and take the first one that:
 
 - has the id NAME in the QML file where it is created, or the `objectName` NAME,
-- is visible, with all its parents, and has a width and a height above 0.
+- is visible, with all its parents, and has a width and a height above 0,
+- has its center inside the window and inside each parent that clips, such as a `ListView` with `clip: true`.
 
 The id works also inside other QML files and delegates, where the expressions cannot see it. The root item of a QML
 file is found by the id given where it is used: with `Panel { id: myPanel }` in the main file, `click myPanel`
-works, but the id inside `Panel.qml` does not.
+works, but the id inside `Panel.qml` does not. A `Popup`, `Dialog` or `Drawer` is found by its own id or
+`objectName`.
 
 You don't need an `objectName` for most items: an id that the QML code has anyway is enough.
 
-In a list, every row has the same id, so `click row` takes the first visible row. To reach another row:
+In a list, every row has the same id, so `click row` takes the first row in view. To reach another row:
 
 - Use the view in an expression: `expect rows.itemAtIndex(2).children[0].text === "Carol"`.
 - Give the delegate an `objectName` made from the model data, when a step must click a given row:

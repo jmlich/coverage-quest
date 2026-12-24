@@ -1,3 +1,2 @@
-# BUG: an empty name matches the first item that has no id and no objectName; click with no name clicks it instead
-# of failing.
+# An empty name matches no item, not the first item that has no id and no objectName.
 expect __steps.item("") === null
