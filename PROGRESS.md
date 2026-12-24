@@ -2,6 +2,16 @@
 
 Short log for the maintainers and for the next work session. Newest first.
 
+## 2026-12-24
+
+- Q13 in the spike: each `.qml`, `.js` and `.mjs` file is compiled without running it; the line tables of its
+  functions give the code lines; bracket-only lines are dropped. Files that never ran show 0 %. A marker on a line
+  without code fails the test. Private API used: `QQmlComponentPrivate`, `QV4::Script::createFromFileOrCache`,
+  `ExecutionEngine::compileModule`. `QQmlScriptBlob::scriptData()` is not exported, so the type loader is not used.
+- Decided: license LGPL-2.1-or-later (C4); hook by `LD_PRELOAD`, `attach()` as fallback (Q6); console first, then
+  GitHub CI (Q9); feature list in `spec/qml-features.md` (Q8).
+- Found: Qt 6.10 does not parse `virtual` and `final` properties (Qt 6.11).
+
 ## 2026-12-03
 
 - Spike in `spike/`: a `QV4::Debugging::Debugger` subclass counts lines on unmodified Qt 6.10. 9 CTest tests pass:
