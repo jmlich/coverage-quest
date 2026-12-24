@@ -18,3 +18,14 @@ configure_file(coverage-quest.in ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/coverage-ques
 
 install(TARGETS coverage-quest-preload LIBRARY DESTINATION ${COVERAGE_QUEST_LIBDIR})
 install(PROGRAMS ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/coverage-quest DESTINATION ${CMAKE_INSTALL_BINDIR})
+
+# The report: coverage-quest-report [--root DIR] [--hits DIR] [-o FILE] [--exclude REGEX]
+find_package(Qt6 6.10 REQUIRED COMPONENTS QmlCompilerPrivate)
+qt_add_executable(coverage-quest-report
+    codelines.cpp
+    codelines.h
+    report.cpp
+)
+target_compile_definitions(coverage-quest-report PRIVATE COVERAGE_QUEST_VERSION="${PROJECT_VERSION}")
+target_link_libraries(coverage-quest-report PRIVATE Qt6::Core Qt6::QmlPrivate Qt6::QmlCompilerPrivate)
+install(TARGETS coverage-quest-report RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
