@@ -73,7 +73,8 @@ Two deliverables `[user]`:
 | The framework is a separate project; mvc-demo uses it. | `[user 2026-12-03]` | mvc-demo must stay small for teaching. |
 | The collector uses the QML engine hook `QV4::Debugging::Debugger`, not rewritten files. | `[user 2026-12-03]` | Private API: may break between Qt minor versions. Proven on Qt 6.10 by the spike (Q11). |
 | Qt itself is not modified. | `[user 2026-12-03]` | Rules out patches to the engine if the hook misses lines. |
-| Name `coverage-quest`, GPL-2.0-or-later, hosted on GitHub. | `[user 2026-12-03]` | License: see challenge C4 (LGPL alternative). |
+| Name `coverage-quest`, hosted on GitHub. | `[user 2026-12-03]` | |
+| License GPL-3.0-or-later. | `[user 2026-12-24]` | C4; replaces GPL-2.0-or-later. |
 | Qt 6.10 first, other versions later. | `[user 2026-12-03]` | Nemo may need another version. |
 | The collector writes Cobertura XML; gcovr merges it with the C++ data. | `[user 2026-12-03]` | gcovr's Cobertura import may lose details that its JSON format keeps. |
 | Lines without real code (only brackets) are not counted, neither as run nor as missed. | `[user 2026-12-03]` | Needs the list of code lines of files that never ran (Q13). |
