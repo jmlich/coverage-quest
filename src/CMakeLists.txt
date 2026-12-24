@@ -46,3 +46,17 @@ qt_add_executable(coverage-quest-report
 target_compile_definitions(coverage-quest-report PRIVATE COVERAGE_QUEST_VERSION="${PROJECT_VERSION}")
 target_link_libraries(coverage-quest-report PRIVATE Qt6::Core Qt6::QmlPrivate Qt6::QmlCompilerPrivate)
 install(TARGETS coverage-quest-report RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
+# The CMake package: find_package(coverage-quest). The build tree has the same layout as the install tree, so the
+# same file works in both; a build folder in CMAKE_PREFIX_PATH or its bin folder in PATH finds it.
+include(CMakePackageConfigHelpers)
+set(COVERAGE_QUEST_CMAKEDIR ${CMAKE_INSTALL_LIBDIR}/cmake/coverage-quest)
+configure_package_config_file(coverage-quest-config.cmake.in
+    ${CMAKE_BINARY_DIR}/${COVERAGE_QUEST_CMAKEDIR}/coverage-quest-config.cmake
+    INSTALL_DESTINATION ${COVERAGE_QUEST_CMAKEDIR})
+write_basic_package_version_file(${CMAKE_BINARY_DIR}/${COVERAGE_QUEST_CMAKEDIR}/coverage-quest-config-version.cmake
+    COMPATIBILITY SameMajorVersion)
+install(FILES
+    ${CMAKE_BINARY_DIR}/${COVERAGE_QUEST_CMAKEDIR}/coverage-quest-config.cmake
+    ${CMAKE_BINARY_DIR}/${COVERAGE_QUEST_CMAKEDIR}/coverage-quest-config-version.cmake
+    DESTINATION ${COVERAGE_QUEST_CMAKEDIR})

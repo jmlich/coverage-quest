@@ -1,0 +1,40 @@
+# find_package(coverage-quest) gives:
+#   coverage-quest::coverage-quest         the command that runs an app with QML coverage
+#   coverage-quest::coverage-quest-report  the command that writes the Cobertura report
+#   COVERAGE_QUEST_HITS_DIR                where the hits go (default: CMAKE_BINARY_DIR/qml-hits)
+#   coverage_quest_wrap_tests(TEST...)     runs these tests with QML coverage
+#   coverage_quest_add_report(TARGET ROOT OUTPUT)  a build target that writes the report of the QML under ROOT
+# It works from the install tree and from the build tree of coverage-quest.
+
+@PACKAGE_INIT@
+
+if(NOT TARGET coverage-quest::coverage-quest)
+    add_executable(coverage-quest::coverage-quest IMPORTED)
+    set_target_properties(coverage-quest::coverage-quest PROPERTIES
+        IMPORTED_LOCATION "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_BINDIR@/coverage-quest")
+    add_executable(coverage-quest::coverage-quest-report IMPORTED)
+    set_target_properties(coverage-quest::coverage-quest-report PROPERTIES
+        IMPORTED_LOCATION "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_BINDIR@/coverage-quest-report")
+endif()
+
+set(COVERAGE_QUEST_LIBRARY "${PACKAGE_PREFIX_DIR}/@COVERAGE_QUEST_LIBDIR@/libcoverage-quest.so")
+if(NOT DEFINED COVERAGE_QUEST_HITS_DIR)
+    set(COVERAGE_QUEST_HITS_DIR "${CMAKE_BINARY_DIR}/qml-hits")
+endif()
+
+# The same environment that the coverage-quest command sets, so any test command gets the coverage.
+function(coverage_quest_wrap_tests)
+    set_property(TEST ${ARGN} APPEND PROPERTY ENVIRONMENT_MODIFICATION
+        "LD_PRELOAD=path_list_prepend:${COVERAGE_QUEST_LIBRARY}"
+        "COVERAGE_QUEST_DIR=set:${COVERAGE_QUEST_HITS_DIR}"
+        "ASAN_OPTIONS=string_prepend:verify_asan_link_order=0:")
+endfunction()
+
+function(coverage_quest_add_report TARGET ROOT OUTPUT)
+    add_custom_target(${TARGET}
+        COMMAND coverage-quest::coverage-quest-report --root ${ROOT} --hits ${COVERAGE_QUEST_HITS_DIR} -o ${OUTPUT}
+        COMMENT "Writing the QML coverage report ${OUTPUT}"
+        VERBATIM)
+endfunction()
+
+check_required_components(coverage-quest)

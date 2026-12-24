@@ -125,6 +125,13 @@ if(GCOVR)
         PASS_REGULAR_EXPRESSION "main.qml +[0-9]+ +[0-9]+ +100%")
 endif()
 
+# find_package(coverage-quest) in a user project, from an install in the build folder.
+add_test(NAME package_install
+    COMMAND ${CMAKE_COMMAND} -DBUILD_DIR=${PROJECT_BINARY_DIR} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/package
+        -DPLAINAPP=$<TARGET_FILE:plainapp> -DMARKERCHECK=$<TARGET_FILE:markercheck>
+        -DQML_DIR=${CMAKE_CURRENT_SOURCE_DIR}/features/basic -P ${CMAKE_CURRENT_SOURCE_DIR}/package.cmake)
+set_tests_properties(package_install PROPERTIES TIMEOUT 120)
+
 # Valgrind runs inside coverage-quest: the app is checked, and the hits are still written.
 find_program(VALGRIND valgrind)
 if(VALGRIND)
