@@ -75,7 +75,7 @@ Two deliverables `[user]`:
 | Qt itself is not modified. | `[user 2026-12-03]` | Rules out patches to the engine if the hook misses lines. |
 | Name `coverage-quest`, hosted on GitHub. | `[user 2026-12-03]` | |
 | License GPL-3.0-or-later. | `[user 2026-12-24]` | C4; replaces GPL-2.0-or-later. |
-| One call in `main.cpp`, `CoverageQuest::attach(engine, window)`, starts steps and QML coverage; without its environment variables it does nothing. | `[user 2026-12-24]` | Q6. Like the amazfish `AMAZFISH_SCREENSHOT_STEPS` hook. |
+| No code change in the app: `LD_PRELOAD` of the coverage-quest library starts steps and QML coverage. Fallback: one `CoverageQuest::attach(engine, window)` call in `main.cpp`. | `[user 2026-12-24]` | Q6. Route not tested yet (spike). |
 | Qt 6.10 first, other versions later. | `[user 2026-12-03]` | Nemo may need another version. |
 | The collector writes Cobertura XML; gcovr merges it with the C++ data. | `[user 2026-12-03]` | gcovr's Cobertura import may lose details that its JSON format keeps. |
 | Lines without real code (only brackets) are not counted, neither as run nor as missed. | `[user 2026-12-03]` | Needs the list of code lines of files that never ran (Q13). |

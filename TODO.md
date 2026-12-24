@@ -20,7 +20,7 @@ Everything that was asked for and is not done yet. Not in order of priority.
 
 - [ ] Simple CMake example in the user documentation.
 - [ ] CMake module (`find_package(coverage-quest)`).
-- [ ] A preloaded library (`LD_PRELOAD`), so an app needs no `attach()` call.
+- [ ] Spike: `LD_PRELOAD` plus a debug connector plugin hooks every engine (Q6).
 - [ ] Integration example on mvc-demo.
 
 ## Example project
