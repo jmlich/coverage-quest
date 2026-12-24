@@ -49,6 +49,25 @@ properties `TIMEOUT_SIGNAL_NAME SIGTERM` and `TIMEOUT_SIGNAL_GRACE_PERIOD 2`, an
 A project with several platform flavors has QML files that the build does not use; they count as 0 %. Leave the other
 flavors out with `--exclude`.
 
+## CMake
+
+`find_package(coverage-quest)` finds an install by `CMAKE_PREFIX_PATH`, and a build folder by its `bin` folder in
+`PATH`. Then your tests get the QML coverage without a wrapper around ctest:
+
+```cmake
+find_package(coverage-quest)
+if(coverage-quest_FOUND)
+    coverage_quest_wrap_tests(tst_qml)          # tests of this folder; hits go to COVERAGE_QUEST_HITS_DIR
+    coverage_quest_add_report(qml-coverage ${PROJECT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/qml.xml)
+    add_test(NAME ui COMMAND coverage-quest::coverage-quest --hits ${COVERAGE_QUEST_HITS_DIR}
+        --steps ${CMAKE_CURRENT_SOURCE_DIR}/ui.steps $<TARGET_FILE:app>)
+endif()
+```
+
+Run `ctest`, then `cmake --build build --target qml-coverage`. `COVERAGE_QUEST_HITS_DIR` is `build/qml-hits`
+unless you set it before `find_package`. The commands are the imported targets `coverage-quest::coverage-quest` and
+`coverage-quest::coverage-quest-report`. Needs CMake 3.22.
+
 ## One report of C++, QML and JavaScript
 
 Build the C++ code with `--coverage`, run the tests under `coverage-quest`, then merge with gcovr. gcovr runs gcov

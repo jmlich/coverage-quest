@@ -21,7 +21,7 @@ Everything that was asked for and is not done yet. Not in order of priority.
 ## Integration into user projects
 
 - [x] Simple CMake example in the user documentation (examples/counter).
-- [ ] CMake module (`find_package(coverage-quest)`).
+- [x] CMake module (`find_package(coverage-quest)`): imported commands, `coverage_quest_wrap_tests`, a report target.
 - [x] Spike: `LD_PRELOAD` plus a debug connector plugin hooks every engine (Q6).
 - [x] Exclude Qt's own QML (`qrc:/qt-project.org/`) from the report by default.
 - [ ] Integration example on mvc-demo.
