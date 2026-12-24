@@ -142,6 +142,7 @@ function case_syntax_error() {
     [ $status -eq 1 ] || fail "exit code $status, expected 1"
     grep -q 'cannot compile.*Broken.qml' "$WORK/out.txt" || fail "no warning for Broken.qml"
     grep -q 'cannot compile.*esm.js' "$WORK/out.txt" || fail "no warning for esm.js"
+    grep -q 'esm.js.*leave it out with --exclude' "$WORK/out.txt" || fail "no --exclude hint"
     [ -f "$WORK/report.xml" ] || fail "no report written"
     expect_hits "$WORK/report.xml" Robust.qml "$(line_of "$QML/end/Robust.qml" "total += n")" 2 "good file"
 }

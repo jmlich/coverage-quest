@@ -236,7 +236,8 @@ int main(int argc, char* argv[])
         QSet<int> codeLines;
         QString error;
         if (!readCodeLines(QDir(root).filePath(source), &codeLines, &error)) {
-            qWarning().noquote() << "coverage-quest-report: cannot compile" << source << error;
+            qWarning().noquote() << "coverage-quest-report: cannot compile" << source << error
+                                 << "(leave it out with --exclude)";
             result = 1;
             continue;
         }
