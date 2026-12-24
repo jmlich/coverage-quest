@@ -58,12 +58,11 @@ set_tests_properties(more-lookup-popup-bug more-lookup-scrolled-row-bug more-loo
 add_more_steps(more-quick-view view.steps ${VIEWAPP} ${CMAKE_CURRENT_SOURCE_DIR}/view.qml)
 add_more_steps(more-created-later created-later.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/created-later.qml)
 add_more_steps(more-two-windows two-windows.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/two-windows.qml)
-# The steps stay on the splash window after it closes and never reach the main window.
-add_more_steps(more-splash-close-bug splash.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/splash-close.qml)
-# The steps runner is deleted with the splash window: the app runs on and never quits.
-add_steps_check(more-splash-destroy-bug 0 "test steps: PASS"
+# The steps go on in the main window after the splash window closes.
+add_more_steps(more-splash-close splash.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/splash-close.qml)
+# The steps runner lives on when the splash window is deleted.
+add_steps_check(more-splash-destroy 0 "test steps: PASS"
     ${CMAKE_CURRENT_SOURCE_DIR}/splash.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/splash-destroy.qml)
-set_tests_properties(more-splash-close-bug more-splash-destroy-bug PROPERTIES WILL_FAIL TRUE)
 
 # 4. Failures: exit codes and messages
 add_steps_check(more-missing-file 1 "FAILED: cannot open .*/no-such.steps"

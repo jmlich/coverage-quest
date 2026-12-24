@@ -168,6 +168,7 @@ The window grab shows only what the app draws. A transparent window, whose backg
 - One mouse pointer only: no multi-touch, so no pinch. The steps send mouse events, not touch events.
 - `drag` moves slowly, so a view scrolls by the distance of the drag but does not flick.
 - `key` knows only the seven keys above. No modifiers such as Shift or Ctrl.
-- The steps see one window, the first one the app shows. Other windows, and the system UI, are out of reach.
+- The steps see one window, the first one the app shows. When it is hidden or deleted, as a splash screen, the
+  steps go on in another visible window of the app. Other windows, and the system UI, are out of reach.
 - No conditions or loops in the steps file. An expression can hold some logic.
 - The app quits after the last step, so a steps file is one complete test.

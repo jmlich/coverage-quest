@@ -6,6 +6,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QGuiApplication>
 #include <QImage>
 #include <QJSEngine>
 #include <QJSValue>
@@ -26,7 +27,8 @@ static const int dragSteps = 10;
 
 TestSteps::TestSteps(QQuickWindow* window, const QString& stepsFile, const QString& outputDir,
     const QString& shotCommand)
-    : QObject(window)
+    // Not a child of the window: a splash window may be deleted before the steps end.
+    : QObject(QCoreApplication::instance())
     , m_window(window)
     , m_stepsFile(stepsFile)
     , m_outputDir(outputDir.isEmpty() ? QDir::currentPath() : outputDir)
@@ -47,31 +49,61 @@ void TestSteps::start()
     }
     m_lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
 
-    m_rootObject = findRootObject();
-    if (!m_rootObject) {
+    if (!m_window || !useWindow(m_window)) {
         fail("no QML root object in the window");
         return;
     }
-    // A context of our own, so that __steps and __window do not change the contexts of the app.
-    m_context = new QQmlContext(qmlContext(m_rootObject), this);
-    m_context->setContextProperty("__steps", this);
-    m_context->setContextProperty("__window", m_window);
-
-    // Without a window manager, as in xvfb-run, no window is active, so no item gets the key events of type and key.
-    m_window->requestActivate();
     QDir().mkpath(m_outputDir);
     m_out << "test steps: " << m_stepsFile << ", screenshots in " << m_outputDir << Qt::endl;
     runNextStep();
 }
 
+// Makes window the window of the steps. Returns false when it has no QML root object.
+bool TestSteps::useWindow(QQuickWindow* window)
+{
+    QObject* rootObject = findRootObject(window);
+    if (!rootObject) {
+        return false;
+    }
+    m_window = window;
+    m_rootObject = rootObject;
+    // A context of our own, so that __steps and __window do not change the contexts of the app.
+    delete m_context;
+    m_context = new QQmlContext(qmlContext(rootObject), this);
+    m_context->setContextProperty("__steps", this);
+    m_context->setContextProperty("__window", window);
+
+    // Without a window manager, as in xvfb-run, no window is active, so no item gets the key events of type and key.
+    window->requestActivate();
+    return true;
+}
+
+// When the window of the steps is hidden or deleted, as a splash screen is, the steps go on in a visible Qt Quick
+// window. Returns false when there is no window for the steps.
+bool TestSteps::followVisibleWindow()
+{
+    if (m_window && m_rootObject && m_window->isVisible()) {
+        return true;
+    }
+    const QWindowList windows = QGuiApplication::topLevelWindows();
+    for (QWindow* window : windows) {
+        QQuickWindow* quickWindow = qobject_cast<QQuickWindow*>(window);
+        if (quickWindow && quickWindow->isVisible() && useWindow(quickWindow)) {
+            m_out << "  the steps go on in another window" << Qt::endl;
+            return true;
+        }
+    }
+    return m_window && m_rootObject;
+}
+
 // The window itself when QML created it (a Window in QQmlApplicationEngine), else the first QML item in the window
 // (the root item of a QQuickView).
-QObject* TestSteps::findRootObject()
+QObject* TestSteps::findRootObject(QQuickWindow* window)
 {
-    if (qmlContext(m_window)) {
-        return m_window;
+    if (qmlContext(window)) {
+        return window;
     }
-    const QList<QQuickItem*> children = m_window->contentItem()->childItems();
+    const QList<QQuickItem*> children = window->contentItem()->childItems();
     for (QQuickItem* child : children) {
         if (qmlContext(child)) {
             return child;
@@ -82,6 +114,9 @@ QObject* TestSteps::findRootObject()
 
 QQuickItem* TestSteps::item(const QString& name)
 {
+    if (!m_window) {
+        return nullptr;
+    }
     return findVisibleItem(m_window->contentItem(), name);
 }
 
@@ -109,6 +144,11 @@ void TestSteps::runStep(const QString& command, const QString& argument)
     QString error;
     m_stepTimer.start();
     m_lastError.clear();
+    // waitfor and click wait also for a window
+    if (command != "waitfor" && command != "click" && !followVisibleWindow()) {
+        fail("no visible window");
+        return;
+    }
 
     if (command == "size") {
         QList<int> numbers;
@@ -261,7 +301,9 @@ void TestSteps::poll(const QString& command, const QString& argument)
         expression = beforeNumber;
     }
 
-    if (command == "click") {
+    if (!followVisibleWindow()) {
+        m_lastError = "no visible window";
+    } else if (command == "click") {
         QQuickItem* item = findVisibleItem(m_window->contentItem(), argument);
         if (item) {
             click(item->mapToScene(QPointF(item->width() / 2, item->height() / 2)));
@@ -374,6 +416,10 @@ bool TestSteps::readNumbers(const QString& argument, int count, QList<int>* numb
 // One mouse event of the left button at a window position, with the timestamp m_timestamp.
 void TestSteps::sendMouse(QEvent::Type type, const QPointF& position, Qt::MouseButtons buttons)
 {
+    // The window may be deleted during hold.
+    if (!m_window) {
+        return;
+    }
     const QPointF global = m_window->mapToGlobal(position);
     const Qt::MouseButton button = type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
     QMouseEvent event(type, position, position, global, button, buttons, Qt::NoModifier);

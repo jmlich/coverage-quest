@@ -9,6 +9,7 @@
 #include <QList>
 #include <QObject>
 #include <QPointF>
+#include <QPointer>
 #include <QStringList>
 #include <QTextStream>
 #include <QVariant>
@@ -19,6 +20,7 @@ class QQuickWindow;
 
 // Scripted UI test of a QML app. The steps run one after another; then the app quits with 0, or with 1 at the first
 // failed step. Screenshots go to outputDir (default: the current directory). See doc/steps.md.
+// When the window is hidden or deleted (a splash screen), the steps go on in another visible Qt Quick window.
 //
 // One step per line; empty lines and lines starting with # are ignored. Expressions are QML expressions evaluated
 // in the context of the root object: the window itself when QML created it, else the QML item in the window (a
@@ -48,7 +50,9 @@ public:
 
 private:
     void start();
-    QObject* findRootObject();
+    bool useWindow(QQuickWindow* window);
+    bool followVisibleWindow();
+    QObject* findRootObject(QQuickWindow* window);
     void runNextStep();
     void runStep(const QString& command, const QString& argument);
     void stepDone();
@@ -63,8 +67,8 @@ private:
     void sendMouse(QEvent::Type type, const QPointF& position, Qt::MouseButtons buttons);
     bool sendKey(int key, const QString& text);
 
-    QQuickWindow* m_window;
-    QObject* m_rootObject = nullptr;
+    QPointer<QQuickWindow> m_window;
+    QPointer<QObject> m_rootObject;
     QQmlContext* m_context = nullptr;
     QString m_stepsFile;
     QString m_outputDir;
