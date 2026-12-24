@@ -35,9 +35,10 @@ coverage-quest-report --root . --hits build/qml-hits -o build/qml.xml
 ```
 
 - `coverage-quest [--hits DIR] [--steps FILE] [--shots DIR] APP [ARGS...]` runs APP. Every process that APP starts
-  gets the library too, so it can be `ctest`. Each QML engine writes the lines it ran to `DIR/APP-PID-N.hits`. The
-  files add up over runs, as gcov `.gcda` files do: delete the folder to start from zero. Default:
-  `coverage-quest-hits`.
+  gets the library too, so it can be `ctest`. Each QML engine writes the lines it ran to
+  `DIR/APP-PID-N-RANDOM.hits`; default DIR: `coverage-quest-hits`. The files add up over runs, as gcov `.gcda` files
+  do: delete the folder to start from zero. The hits are written when the engine is deleted, at `exit()`, and at
+  SIGTERM or SIGINT (a test timeout, Ctrl+C) when the app runs its event loop. A crash loses them.
 - `coverage-quest-report [--root DIR] [--hits DIR] [-o FILE] [--exclude REGEX]` reads all `.hits` files and writes
   the Cobertura report of every `.qml`, `.js` and `.mjs` file under `--root`. Hidden folders and build folders (with
   a `CMakeCache.txt`) are skipped; `--exclude` leaves out more. Qt's own QML files are never in the report.

@@ -3,7 +3,7 @@
 //
 // When the app creates its QCoreApplication, the library starts its own QML debug connector. Qt gives every QML engine
 // to the connector before the engine loads any QML, and the connector sets a line collector on the engine. When the
-// engine is deleted, the collector writes the lines that ran to COVERAGE_QUEST_DIR/APP-PID-N.hits, one
+// engine is deleted, the collector writes the lines that ran to COVERAGE_QUEST_DIR/APP-PID-N-RANDOM.hits, one
 // "URL<TAB>LINE<TAB>COUNT" line each.
 //
 // When COVERAGE_QUEST_STEPS names a steps file, the library also runs the steps on the first Qt Quick window that is
@@ -15,13 +15,23 @@
 #include <QJSEngine>
 #include <QQuickWindow>
 #include <QQmlDebuggingEnabler>
+#include <QRandomGenerator>
+#include <QSocketNotifier>
 #include <QTextStream>
 #include <QtPlugin>
+#include <csignal>
+#include <cstdlib>
+#include <unistd.h>
 #include <QtQml/private/qqmldebugconnector_p.h>
 #include <QtQml/private/qv4engine_p.h>
 
 #include "linecollector.h"
 #include "teststeps.h"
+
+class FileCollector;
+// The collectors whose engine still exists. exit(), a return from main() with an engine that was never deleted and
+// SIGTERM do not delete the engine; writeAll() then writes their hits.
+static QList<FileCollector*> collectors;
 
 // A line collector that writes its hits when its engine deletes it. That is after the last QML code of the engine,
 // also after Component.onDestruction.
@@ -32,9 +42,17 @@ public:
         : LineCollector(engine)
         , m_outputFile(outputFile)
     {
+        collectors.append(this);
     }
 
     ~FileCollector() override
+    {
+        collectors.removeAll(this);
+        write();
+    }
+
+    // Writes all hits so far; a later call writes the file again.
+    void write()
     {
         QFile file(m_outputFile);
         if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
@@ -75,10 +93,12 @@ public:
         QDir().mkpath(dir);
         // The name is chosen now: when the engine is deleted, QCoreApplication may be gone.
         const QString app = QFileInfo(QCoreApplication::applicationFilePath()).fileName();
-        const QString outputFile = QStringLiteral("%1/%2-%3-%4.hits")
+        // The random part keeps two runs apart that get the same PID, as in two containers.
+        const QString outputFile = QStringLiteral("%1/%2-%3-%4-%5.hits")
                                        .arg(QDir(dir).absolutePath(), app)
                                        .arg(QCoreApplication::applicationPid())
-                                       .arg(m_engineCount);
+                                       .arg(m_engineCount)
+                                       .arg(QRandomGenerator::system()->generate(), 8, 16, QLatin1Char('0'));
 
         QV4::ExecutionEngine* v4 = engine->handle();
         v4->setDebugger(new FileCollector(v4, outputFile));
@@ -126,8 +146,56 @@ public:
     }
 };
 
+static void writeAll()
+{
+    for (FileCollector* collector : std::as_const(collectors)) {
+        collector->write();
+    }
+}
+
+static int signalPipe[2] = { -1, -1 };
+
+// SIGTERM and SIGINT (a test timeout, Ctrl+C) end the app without deleting its engines. The handler only wakes the
+// main thread, which writes the hits and then ends the process with the same signal.
+static void onSignal(int signal)
+{
+    const char byte = char(signal);
+    if (::write(signalPipe[1], &byte, 1) != 1) {
+        _exit(128 + signal);
+    }
+}
+
+static void catchSignals()
+{
+    if (pipe(signalPipe) != 0) {
+        return;
+    }
+    QSocketNotifier* notifier
+        = new QSocketNotifier(signalPipe[0], QSocketNotifier::Read, QCoreApplication::instance());
+    QObject::connect(notifier, &QSocketNotifier::activated, [] {
+        char byte = 0;
+        if (::read(signalPipe[0], &byte, 1) != 1) {
+            return;
+        }
+        writeAll();
+        std::signal(byte, SIG_DFL);
+        std::raise(byte);
+    });
+    // The app's own handlers stay.
+    for (int signal : { SIGTERM, SIGINT }) {
+        struct sigaction old = {};
+        if (sigaction(signal, nullptr, &old) == 0 && old.sa_handler == SIG_DFL) {
+            std::signal(signal, onSignal);
+        }
+    }
+}
+
 static void startConnector()
 {
+    // exit() and a return from main() with an engine that was never deleted
+    std::atexit(writeAll);
+    catchSignals();
+
     if (!qEnvironmentVariableIsEmpty("COVERAGE_QUEST_STEPS")) {
         QCoreApplication::instance()->installEventFilter(new StepsStarter(QCoreApplication::instance()));
     }
