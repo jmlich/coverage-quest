@@ -8,6 +8,7 @@ ApplicationWindow {
     title: qsTr("Counter")
 
     CounterView {
+        id: counterView
         anchors.fill: parent
         limit: 5
     }

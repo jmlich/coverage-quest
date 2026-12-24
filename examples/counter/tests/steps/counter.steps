@@ -1,11 +1,30 @@
-# The whole app: add until the counter is full, then reset. Covers main.cpp and main.qml, which the unit tests do not.
+# The UI test of the counter example: the whole app, as a user sees it. It covers main.cpp and main.qml, which the
+# unit tests don't load. It doesn't click Remove, so the report shows the handler of that button as missed.
+
+# A fixed window size, so that the screenshots are the same on every machine.
 size 320 200
 waitfor __window.width === 320
-waitfor __steps.item("valueLabel").text === "0 / 5"
+
+# counterView is an id in main.qml, the QML file that the app loads, so the expressions can use it.
+waitfor counterView.value === 0
 shot 01-start
+
+# click finds a button by its id or objectName, also in another QML file (CounterView.qml).
 click incrementButton
 click incrementButton
+expect counterView.value === 2
+# The expressions can't see the ids of other QML files: __steps.item() finds the item by name.
 expect __steps.item("valueLabel").text === "2 / 5"
 shot 02-two
+
+# Fill the counter: the label says "full", and one more click does nothing.
+click incrementButton
+click incrementButton
+click incrementButton
+click incrementButton
+expect counterView.value === 5
+expect __steps.item("valueLabel").text === "full"
+shot 03-full
+
 click resetButton
-expect __steps.item("valueLabel").text === "0 / 5"
+waitfor counterView.value === 0

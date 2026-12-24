@@ -32,5 +32,6 @@ if(coverage-quest_FOUND)
     set_tests_properties(ui_counter PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         TIMEOUT 60
+        PASS_REGULAR_EXPRESSION "test steps: PASS"
         FAIL_REGULAR_EXPRESSION "is not installed;is not a type;ReferenceError;TypeError")
 endif()
