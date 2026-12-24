@@ -1,0 +1,64 @@
+# Every step on Qt Quick Controls: Button, TextField, CheckBox, ComboBox popup, Dialog, StackView push and pop,
+# ListView scrolled with drag, Flickable.
+size 400 500
+waitfor __window.width === 400 && __window.height === 500
+js root.title = "controls test"
+expect root.title === "controls test"
+
+click plainButton
+click plainButton
+expect root.buttonClicks === 2
+waitfor root.buttonClicks === 2 1000
+
+click name field
+type Alice
+key Backspace
+type e
+key Left
+key Right
+expect __steps.item("nameField").text === "Alice"
+key Return
+expect root.accepted === "Alice"
+
+click agree
+expect __steps.item("agree").checked
+
+click fruit
+waitfor __steps.item("fruit").popup.opened
+shot 01-combo-open
+key Down
+key Return
+waitfor !__steps.item("fruit").popup.visible
+expect __steps.item("fruit").currentText === "banana"
+
+click openDialog
+waitfor __steps.item("dialogLabel") !== null
+shot 02-dialog
+key Escape
+waitfor root.dialogResult === "cancel" && __steps.item("dialogLabel") === null
+click openDialog
+waitfor __steps.item("dialogLabel") !== null
+click okButton
+waitfor root.dialogResult === "ok"
+
+click innerButton
+expect __steps.item("panel").innerClicks === 1
+
+click pushButton
+waitfor stack.depth === 2 && !stack.busy
+expect titleLabel.text === "second"
+expect __steps.item("row 0") !== null
+expect __steps.item("row").text === "Row 0"
+wait 100
+shot 03-second
+drag 200 180 200 20
+waitfor __steps.item("list").contentY > 100
+hold 100 300 300
+drag 300 350 100 230
+waitfor root.flicked
+expect __steps.item("flick").contentX > 100 && __steps.item("flick").contentY > 50
+wait 100
+shot 04-scrolled
+click backButton
+waitfor stack.depth === 1 && !stack.busy
+expect titleLabel.text === "first"

@@ -1,0 +1,5 @@
+# The steps should reach the main window that shows after the splash.
+waitfor app.main.visible
+click mainButton
+expect app.clicks === 1
+shot splash-main

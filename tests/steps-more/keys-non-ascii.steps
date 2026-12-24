@@ -1,0 +1,11 @@
+# type sends Czech letters, a German sharp s, Greek and Cyrillic letters, and punctuation as they are.
+click field
+type Příliš žluťoučký kůň úpěl ďábelské ódy
+expect field.text === "Příliš žluťoučký kůň úpěl ďábelské ódy"
+js field.clear()
+type ß Ωμέγα Привет ¿?!@#$%^&*()_+-=[]{};':",./<>\|`~
+expect field.text === "ß Ωμέγα Привет ¿?!@#$%^&*()_+-=[]{};':\",./<>\\|`~"
+key Backspace
+expect field.text.endsWith("`")
+wait 50
+shot keys-non-ascii

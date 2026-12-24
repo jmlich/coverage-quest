@@ -1,0 +1,2 @@
+# waitfor with a given timeout of 700 ms fails after it, not after 5000 ms
+waitfor root.clicks === 99 700

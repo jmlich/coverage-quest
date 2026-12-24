@@ -1,0 +1,2 @@
+# click on an invisible item fails after its 5000 ms
+click hiddenItem

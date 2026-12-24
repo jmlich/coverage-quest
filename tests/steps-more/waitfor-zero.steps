@@ -1,0 +1,3 @@
+# a timeout of 0 checks once
+waitfor root.clicks === 0 0
+waitfor root.clicks === 1 0

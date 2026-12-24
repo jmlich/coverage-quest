@@ -1,0 +1,6 @@
+# BUG: the id or objectName of a Popup (also Dialog, Menu, Drawer) is not found: the popup is a QObject, not an item,
+# and its popup item has no name. Its content is found.
+js popup.open()
+waitfor popup.opened
+expect __steps.item("popupContent") !== null
+expect __steps.item("the popup") !== null

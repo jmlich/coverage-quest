@@ -1,0 +1,11 @@
+# The steps on a QQuickView: the expressions run in the context of the root item.
+expect viewRoot.width === 300 && __window.width === 300
+click viewButton
+expect viewRoot.clicks === 1
+expect clicks === 1
+size 400 300
+waitfor viewRoot.width === 400 && __window.height === 300
+tap 150 100
+expect viewRoot.clicks === 2
+wait 50
+shot view

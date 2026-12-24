@@ -1,0 +1,4 @@
+# Windows line ends
+expect root.clicks === 0
+click button
+expect root.clicks === 1

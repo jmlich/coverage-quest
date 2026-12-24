@@ -1,0 +1,2 @@
+# an undefined name in expect fails with a ReferenceError
+expect noSuchName === 1

@@ -1,0 +1,154 @@
+# More UI test steps: Qt Quick Controls, item lookup, windows, failures, screenshots and keys (doc/steps.md).
+# A test named *-bug shows a bug: it states the right behaviour and is marked WILL_FAIL until the bug is fixed.
+
+# The root item of a QQuickView, not a window.
+qt_add_executable(viewapp viewapp.cpp)
+target_link_libraries(viewapp PRIVATE Qt6::Gui Qt6::Quick)
+
+# Fails on a black, white or empty screenshot.
+qt_add_executable(shotcheck shotcheck.cpp)
+target_link_libraries(shotcheck PRIVATE Qt6::Gui)
+
+set(HITS ${CMAKE_CURRENT_BINARY_DIR}/hits)
+set(SHOTS ${CMAKE_CURRENT_BINARY_DIR}/shots)
+set(STEPS_QML ${CMAKE_CURRENT_SOURCE_DIR}/../steps/steps.qml)
+
+# add_more_steps(NAME STEPS APP QML [ENV...]): runs APP QML under coverage-quest with the steps file.
+function(add_more_steps NAME STEPS APP QML)
+    add_test(NAME ${NAME}
+        COMMAND ${COVERAGE_QUEST} --hits ${HITS} --steps ${CMAKE_CURRENT_SOURCE_DIR}/${STEPS} --shots ${SHOTS}
+            ${APP} ${QML})
+    set_tests_properties(${NAME} PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8;${ARGN}"
+        TIMEOUT 30)
+endfunction()
+
+# add_steps_check(NAME EXIT REGEX STEPS_PATH APP QML): runs the steps and checks the exit code and the output; a hang
+# of more than 15 s is a failure.
+function(add_steps_check NAME EXIT REGEX STEPS_PATH APP QML)
+    add_test(NAME ${NAME}
+        COMMAND ${CMAKE_COMMAND} -DEXIT=${EXIT} -DOUTPUT=${REGEX} -DMAX_SECONDS=15
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/runcheck.cmake --
+            ${COVERAGE_QUEST} --hits ${HITS} --steps ${STEPS_PATH} --shots ${SHOTS} ${APP} ${QML})
+    set_tests_properties(${NAME} PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8"
+        TIMEOUT 30)
+endfunction()
+
+set(PLAINAPP $<TARGET_FILE:plainapp>)
+set(VIEWAPP $<TARGET_FILE:viewapp>)
+
+# 1. Every step on Qt Quick Controls, in an ApplicationWindow
+add_more_steps(more-controls controls.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/controls.qml)
+
+# 2. Item lookup
+add_more_steps(more-lookup lookup.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
+add_steps_check(more-lookup-hidden-click 1 "timeout after 5000 ms: no visible item with the id or objectName hiddenItem"
+    ${CMAKE_CURRENT_SOURCE_DIR}/lookup-hidden-click.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
+add_more_steps(more-lookup-popup-bug lookup-popup.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
+add_more_steps(more-lookup-scrolled-row-bug lookup-scrolled-row.steps ${PLAINAPP}
+    ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
+add_more_steps(more-lookup-empty-name-bug lookup-empty-name.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
+add_more_steps(more-expression-type-names-bug expression-type-names.steps ${PLAINAPP}
+    ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
+set_tests_properties(more-lookup-popup-bug more-lookup-scrolled-row-bug more-lookup-empty-name-bug
+    more-expression-type-names-bug PROPERTIES WILL_FAIL TRUE)
+
+# 3. Windows
+add_more_steps(more-quick-view view.steps ${VIEWAPP} ${CMAKE_CURRENT_SOURCE_DIR}/view.qml)
+add_more_steps(more-created-later created-later.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/created-later.qml)
+add_more_steps(more-two-windows two-windows.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/two-windows.qml)
+# The steps stay on the splash window after it closes and never reach the main window.
+add_more_steps(more-splash-close-bug splash.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/splash-close.qml)
+# The steps runner is deleted with the splash window: the app runs on and never quits.
+add_steps_check(more-splash-destroy-bug 0 "test steps: PASS"
+    ${CMAKE_CURRENT_SOURCE_DIR}/splash.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/splash-destroy.qml)
+set_tests_properties(more-splash-close-bug more-splash-destroy-bug PROPERTIES WILL_FAIL TRUE)
+
+# 4. Failures: exit codes and messages
+add_steps_check(more-missing-file 1 "FAILED: cannot open .*/no-such.steps"
+    ${CMAKE_CURRENT_SOURCE_DIR}/no-such.steps ${PLAINAPP} ${STEPS_QML})
+# readlink -f gives nothing for a file in a missing folder: the app runs with no steps and never quits.
+add_steps_check(more-missing-folder-bug 1 "FAILED: cannot open"
+    ${CMAKE_CURRENT_SOURCE_DIR}/no-such-folder/no-such.steps ${PLAINAPP} ${STEPS_QML})
+set_tests_properties(more-missing-folder-bug PROPERTIES WILL_FAIL TRUE)
+add_steps_check(more-empty-file 0 "test steps: PASS"
+    ${CMAKE_CURRENT_SOURCE_DIR}/empty.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-comments-only 0 "test steps: PASS"
+    ${CMAKE_CURRENT_SOURCE_DIR}/comments-only.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-unknown-step 1 "step 2: frobnicate now\n  FAILED: unknown step: frobnicate\ntest steps: FAIL"
+    ${CMAKE_CURRENT_SOURCE_DIR}/unknown-step.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-js-exception 1 "FAILED: [^\n]*Error: boom"
+    ${CMAKE_CURRENT_SOURCE_DIR}/js-exception.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-expect-syntax-error 1 "FAILED: [^\n]*SyntaxError"
+    ${CMAKE_CURRENT_SOURCE_DIR}/expect-syntax-error.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-expect-reference-error 1 "FAILED: [^\n]*ReferenceError: noSuchName is not defined"
+    ${CMAKE_CURRENT_SOURCE_DIR}/expect-reference-error.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-waitfor-timeout 1 "FAILED: timeout after 700 ms: root.clicks === 99 is false"
+    ${CMAKE_CURRENT_SOURCE_DIR}/waitfor-timeout.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-waitfor-zero 1 "step 3: [^\n]*\n  FAILED: timeout after 0 ms"
+    ${CMAKE_CURRENT_SOURCE_DIR}/waitfor-zero.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-waitfor-parse 0 "test steps: PASS"
+    ${CMAKE_CURRENT_SOURCE_DIR}/waitfor-parse.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-crlf 0 "test steps: PASS"
+    ${CMAKE_CURRENT_SOURCE_DIR}/crlf.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-bom 0 "test steps: PASS"
+    ${CMAKE_CURRENT_SOURCE_DIR}/bom.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-wait-not-a-number-bug 1 "FAILED"
+    ${CMAKE_CURRENT_SOURCE_DIR}/wait-not-a-number.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-quit-early-bug 1 "FAILED"
+    ${CMAKE_CURRENT_SOURCE_DIR}/quit-early.steps ${PLAINAPP} ${STEPS_QML})
+set_tests_properties(more-wait-not-a-number-bug more-quit-early-bug PROPERTIES WILL_FAIL TRUE)
+add_steps_check(more-dialog-open 0 "test steps: PASS"
+    ${CMAKE_CURRENT_SOURCE_DIR}/dialog-open.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/dialog-open.qml)
+
+# 5. Screenshots: not black, not empty, the size of the window
+add_test(NAME more-shots-not-empty
+    COMMAND shotcheck 400 500 ${SHOTS}/01-combo-open.png ${SHOTS}/02-dialog.png ${SHOTS}/03-second.png
+        ${SHOTS}/04-scrolled.png)
+add_test(NAME more-shots-not-empty-small
+    COMMAND shotcheck 300 200 ${SHOTS}/created-later.png)
+add_test(NAME more-shots-not-empty-view
+    COMMAND shotcheck 400 300 ${SHOTS}/view.png)
+set_tests_properties(more-shots-not-empty PROPERTIES DEPENDS more-controls)
+set_tests_properties(more-shots-not-empty-small PROPERTIES DEPENDS more-created-later)
+set_tests_properties(more-shots-not-empty-view PROPERTIES DEPENDS more-quick-view)
+# shotcheck itself must fail on the shot of an empty black window
+add_more_steps(more-shot-uniform shot-uniform.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/uniform.qml)
+add_test(NAME more-shotcheck-uniform COMMAND shotcheck 64 64 ${SHOTS}/uniform.png)
+set_tests_properties(more-shotcheck-uniform PROPERTIES DEPENDS more-shot-uniform WILL_FAIL TRUE)
+
+# The same on X11 under Xvfb, with no window manager.
+find_program(XVFB_RUN xvfb-run)
+if(XVFB_RUN)
+    set(XSHOTS ${CMAKE_CURRENT_BINARY_DIR}/shots-xcb)
+    add_test(NAME more-controls-xcb
+        COMMAND ${XVFB_RUN} -a -s "-screen 0 1024x768x24"
+            ${COVERAGE_QUEST} --hits ${HITS} --steps ${CMAKE_CURRENT_SOURCE_DIR}/controls.steps --shots ${XSHOTS}
+            ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/controls.qml)
+    add_test(NAME more-keys-xcb
+        COMMAND ${XVFB_RUN} -a -s "-screen 0 1024x768x24"
+            ${COVERAGE_QUEST} --hits ${HITS} --steps ${CMAKE_CURRENT_SOURCE_DIR}/keys-non-ascii.steps
+            --shots ${XSHOTS} ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/keys.qml)
+    set_tests_properties(more-controls-xcb more-keys-xcb PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=xcb;LC_ALL=C.UTF-8"
+        TIMEOUT 60
+        RESOURCE_LOCK xvfb)
+    add_test(NAME more-shots-not-empty-xcb
+        COMMAND shotcheck 400 500 ${XSHOTS}/01-combo-open.png ${XSHOTS}/02-dialog.png ${XSHOTS}/03-second.png
+            ${XSHOTS}/04-scrolled.png)
+    add_test(NAME more-shots-not-empty-keys-xcb COMMAND shotcheck 400 200 ${XSHOTS}/keys-non-ascii.png)
+    set_tests_properties(more-shots-not-empty-xcb PROPERTIES DEPENDS more-controls-xcb)
+    set_tests_properties(more-shots-not-empty-keys-xcb PROPERTIES DEPENDS more-keys-xcb)
+endif()
+
+# 6. type and key
+add_more_steps(more-keys-non-ascii keys-non-ascii.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/keys.qml)
+add_more_steps(more-keys-emoji-bug keys-emoji.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/keys.qml)
+set_tests_properties(more-keys-emoji-bug PROPERTIES WILL_FAIL TRUE)
+add_steps_check(more-keys-unknown 1 "FAILED: unknown key: Tab"
+    ${CMAKE_CURRENT_SOURCE_DIR}/keys-unknown.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/keys.qml)
+add_steps_check(more-keys-lowercase 1 "FAILED: unknown key: return"
+    ${CMAKE_CURRENT_SOURCE_DIR}/keys-lowercase.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/keys.qml)
+add_steps_check(more-no-focus 1 "FAILED: no item has active focus"
+    ${CMAKE_CURRENT_SOURCE_DIR}/no-focus.steps ${VIEWAPP} ${CMAKE_CURRENT_SOURCE_DIR}/view.qml)

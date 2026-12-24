@@ -1,0 +1,5 @@
+# The app quits after the last step also when a modal dialog and a message dialog are open.
+js dialog.open()
+js message.open()
+waitfor dialog.opened
+wait 100

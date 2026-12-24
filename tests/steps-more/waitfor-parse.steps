@@ -1,0 +1,5 @@
+# a number after an operator is part of the expression; a number after it is the timeout
+waitfor root.clicks === 0
+waitfor root.clicks < 1 100
+waitfor root.clicks >= 0 && root.clicks !== 1 100
+waitfor (root.clicks + 1) 100

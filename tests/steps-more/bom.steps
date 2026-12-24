@@ -1,0 +1,2 @@
+﻿# a UTF-8 byte order mark at the start is ignored
+expect true

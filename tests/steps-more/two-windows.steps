@@ -1,0 +1,8 @@
+# Two windows: the steps run on the one shown first, the first in the file. The other is out of reach, as
+# doc/steps.md says.
+expect __window === app.first
+click firstButton
+expect app.firstClicks === 1
+expect __steps.item("secondButton") === null
+js app.second.contentItem.children[0].children[0].clicked(null)
+expect app.secondClicks === 1

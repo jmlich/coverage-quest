@@ -1,0 +1,3 @@
+# key knows only the seven keys of doc/steps.md: Tab fails with a message
+click field
+key Tab

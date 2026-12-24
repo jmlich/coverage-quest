@@ -1,0 +1,4 @@
+# A character outside the Basic Multilingual Plane is two UTF-16 halves.
+click field
+type a😀b
+expect field.text === "a😀b"

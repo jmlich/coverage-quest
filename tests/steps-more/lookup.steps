@@ -1,0 +1,32 @@
+# Lookup of click and __steps.item(): an id inside another QML file, an id inside a delegate (the first row), an
+# objectName with spaces, invisible items and items with no size.
+click innerButton
+expect panel.innerClicks === 1
+expect __steps.item("innerButton").text === "inner"
+expect __steps.item("panel") === panel
+# the root id inside Panel.qml is not found, as doc/steps.md says
+expect __steps.item("panelRoot") === null
+
+click row
+expect root.rowClicked === 0
+expect __steps.item("rowLabel").text === "Row 0"
+expect __steps.item("row") === list.itemAtIndex(0)
+
+click name with  spaces
+expect root.spaceClicks === 1
+expect __steps.item("name with spaces") === null
+expect __steps.item("name with  spaces").color == "#008080"
+
+expect __steps.item("hiddenItem") === null
+expect __steps.item("hiddenParent") === null
+expect __steps.item("childOfHidden") === null
+expect __steps.item("zeroWidth") === null
+expect __steps.item("zeroHeight") === null
+expect __steps.item("zeroContainer") === null
+expect __steps.item("childOfZero") !== null
+expect __steps.item("twice").which === 1
+
+js hiddenItem.visible = true
+expect __steps.item("hiddenItem") === hiddenItem
+js zeroWidth.width = 5
+expect __steps.item("zeroWidth") === zeroWidth

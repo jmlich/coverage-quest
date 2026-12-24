@@ -1,0 +1,7 @@
+# BUG: after a scroll, the "first visible row" is a row that the view keeps above its top (cacheBuffer), out of
+# view; click clicks outside the list, and the step passes.
+# 0 is ListView.Beginning: type names are not known in the expressions of the steps
+js list.positionViewAtIndex(10, 0)
+waitfor list.contentY >= 300
+click row
+expect root.rowClicked === 10

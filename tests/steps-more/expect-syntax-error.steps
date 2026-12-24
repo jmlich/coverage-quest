@@ -1,0 +1,3 @@
+# a syntax error in expect fails the step
+expect root.clicks ===
+shot never-saved

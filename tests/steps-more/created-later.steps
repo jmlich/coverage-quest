@@ -1,0 +1,8 @@
+# The steps start on a window that Qt.createQmlObject() makes later. The ids of the main file are visible, and
+# click finds the ids of the string.
+expect app.window === __window
+click lateButton
+expect app.clicks === 1
+expect __steps.item("lateButton").color == "#006400"
+wait 50
+shot created-later

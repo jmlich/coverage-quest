@@ -1,0 +1,4 @@
+# BUG: the app quits during the steps; it exits with 0 as if the steps passed
+js Qt.quit()
+wait 500
+expect false
