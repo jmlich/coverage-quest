@@ -5,11 +5,15 @@
 // to the connector before the engine loads any QML, and the connector sets a line collector on the engine. When the
 // engine is deleted, the collector writes the lines that ran to COVERAGE_QUEST_DIR/APP-PID-N.hits, one
 // "URL<TAB>LINE<TAB>COUNT" line each.
+//
+// When COVERAGE_QUEST_STEPS names a steps file, the library also runs the steps on the first Qt Quick window that is
+// shown (doc/steps.md); the app then quits with exit code 0, or 1 when a step failed.
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QJSEngine>
+#include <QQuickWindow>
 #include <QQmlDebuggingEnabler>
 #include <QTextStream>
 #include <QtPlugin>
@@ -17,6 +21,7 @@
 #include <QtQml/private/qv4engine_p.h>
 
 #include "linecollector.h"
+#include "teststeps.h"
 
 // A line collector that writes its hits when its engine deletes it. That is after the last QML code of the engine,
 // also after Component.onDestruction.
@@ -102,8 +107,31 @@ public:
 
 Q_IMPORT_PLUGIN(CoverageQuestConnectorFactory)
 
+// Starts the steps runner when the first Qt Quick window is shown.
+class StepsStarter : public QObject {
+    Q_OBJECT
+public:
+    using QObject::QObject;
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        QQuickWindow* window = qobject_cast<QQuickWindow*>(watched);
+        if (event->type() == QEvent::Show && window != nullptr) {
+            QCoreApplication::instance()->removeEventFilter(this);
+            new TestSteps(window, qEnvironmentVariable("COVERAGE_QUEST_STEPS"),
+                qEnvironmentVariable("COVERAGE_QUEST_SHOTS"), qEnvironmentVariable("COVERAGE_QUEST_SHOT_COMMAND"));
+            deleteLater();
+        }
+        return false;
+    }
+};
+
 static void startConnector()
 {
+    if (!qEnvironmentVariableIsEmpty("COVERAGE_QUEST_STEPS")) {
+        QCoreApplication::instance()->installEventFilter(new StepsStarter(QCoreApplication::instance()));
+    }
+
     QQmlDebuggingEnabler::enableDebugging(false);
     // None of the Qt debug services (debugger, profiler, inspector) are loaded: only the line collector is needed.
     QQmlDebuggingEnabler::setServices(QStringList() << QStringLiteral("CoverageQuestNoServices"));

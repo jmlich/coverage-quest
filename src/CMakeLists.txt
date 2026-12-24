@@ -1,3 +1,11 @@
+find_package(Qt6 6.10 REQUIRED COMPONENTS Gui Quick)
+
+# The UI test-steps runner (doc/steps.md). Position-independent, so it can be linked into the preloaded library.
+add_library(teststeps STATIC teststeps.cpp teststeps.h)
+target_include_directories(teststeps PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(teststeps PUBLIC Qt6::Quick)
+set_target_properties(teststeps PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 # The library that the coverage-quest command preloads into the app (LD_PRELOAD).
 add_library(coverage-quest-preload SHARED
     linecollector.cpp
@@ -6,13 +14,13 @@ add_library(coverage-quest-preload SHARED
 )
 # The debug connector is a static plugin inside the library, so no QT_PLUGIN_PATH is needed.
 target_compile_definitions(coverage-quest-preload PRIVATE QT_STATICPLUGIN)
-target_link_libraries(coverage-quest-preload PRIVATE Qt6::Core Qt6::Qml Qt6::QmlPrivate)
+target_link_libraries(coverage-quest-preload PRIVATE Qt6::Core Qt6::Qml Qt6::QmlPrivate Qt6::Quick teststeps)
 set_target_properties(coverage-quest-preload PROPERTIES
     OUTPUT_NAME coverage-quest
     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${COVERAGE_QUEST_LIBDIR}
 )
 
-# The command, like valgrind: coverage-quest [--hits DIR] APP [ARGS...]
+# The command, like valgrind: coverage-quest [--hits DIR] [--steps FILE] [--shots DIR] APP [ARGS...]
 configure_file(coverage-quest.in ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/coverage-quest @ONLY
     FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 

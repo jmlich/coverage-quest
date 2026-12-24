@@ -1,0 +1,2 @@
+# shot runs COVERAGE_QUEST_SHOT_COMMAND with the path instead of grabbing the window.
+shot by-command
