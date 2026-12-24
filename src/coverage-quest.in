@@ -1,7 +1,8 @@
 #!/bin/bash
 # Runs an app with QML line coverage, like valgrind runs an app with its checks.
 # Usage: coverage-quest [--hits DIR] [--steps FILE] [--shots DIR] APP [ARGS...]
-# Each QML engine of the app writes the lines it ran to DIR/APP-PID-N.hits (default: ./coverage-quest-hits).
+# Each QML engine of the app writes the lines it ran to DIR/APP-PID-N.hits (default: the folder of an outer
+# coverage-quest call, for example around ctest, or else ./coverage-quest-hits).
 # The files add up over many runs, as gcov .gcda files do; coverage-quest-report reads them all.
 # With --steps, the app runs the UI test steps of FILE on its first window and quits (doc/steps.md); shot steps save
 # their pictures in the --shots folder (default: the current folder).
@@ -12,7 +13,7 @@ function usage() {
     exit 2
 }
 
-HITS_DIR=coverage-quest-hits
+HITS_DIR=${COVERAGE_QUEST_DIR:-coverage-quest-hits}
 while [ $# -ge 2 ]; do
     case "$1" in
     --hits)

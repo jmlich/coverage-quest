@@ -13,13 +13,14 @@ models, and the coverage shows which QML lines the steps reached. Use the steps 
 Start the app with `--steps`:
 
 ```bash
-QT_QPA_PLATFORM=offscreen COVERAGE_QUEST_SHOTS=shots coverage-quest --steps tests/example.steps example-app
+QT_QPA_PLATFORM=offscreen coverage-quest --steps tests/example.steps --shots shots example-app
 ```
 
 The preloaded library starts the steps when the app shows its first window. These variables set the run:
 
 - `COVERAGE_QUEST_STEPS`: the steps file. `--steps FILE` sets it.
-- `COVERAGE_QUEST_SHOTS`: the folder for the screenshots; it is created when needed. Default: the current folder.
+- `COVERAGE_QUEST_SHOTS`: the folder for the screenshots; it is created when needed. `--shots DIR` sets it. Default:
+  the current folder.
 - `COVERAGE_QUEST_SHOT_COMMAND`: a program that saves the screenshot instead of the app, for example the screenshot
   tool of a compositor. `shot` runs it with the path of the PNG file as its only argument. It must exit with 0.
 - `QT_QPA_PLATFORM=offscreen`: no screen is needed. Leave it out to watch the steps run in a window.

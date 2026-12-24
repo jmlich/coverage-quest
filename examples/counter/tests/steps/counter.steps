@@ -1,0 +1,11 @@
+# The whole app: add until the counter is full, then reset. Covers main.cpp and main.qml, which the unit tests do not.
+size 320 200
+waitfor __window.width === 320
+waitfor __steps.item("valueLabel").text === "0 / 5"
+shot 01-start
+click incrementButton
+click incrementButton
+expect __steps.item("valueLabel").text === "2 / 5"
+shot 02-two
+click resetButton
+expect __steps.item("valueLabel").text === "0 / 5"

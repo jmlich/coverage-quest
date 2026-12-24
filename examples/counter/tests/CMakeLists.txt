@@ -16,3 +16,15 @@ add_test(NAME tst_qml COMMAND tst_qml)
 set_tests_properties(tst_qml PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
     FAIL_REGULAR_EXPRESSION "is not installed;is not a type;ReferenceError;TypeError")
+
+# UI scenario: the app runs the steps of steps/counter.steps and saves screenshots. It needs coverage-quest.
+find_program(COVERAGE_QUEST coverage-quest)
+if(COVERAGE_QUEST)
+    add_test(NAME ui_counter
+        COMMAND ${COVERAGE_QUEST} --steps ${CMAKE_CURRENT_SOURCE_DIR}/steps/counter.steps
+            --shots ${CMAKE_CURRENT_BINARY_DIR}/screenshots $<TARGET_FILE:counter>)
+    set_tests_properties(ui_counter PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 60
+        FAIL_REGULAR_EXPRESSION "is not installed;is not a type;ReferenceError;TypeError")
+endif()

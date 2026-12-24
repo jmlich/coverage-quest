@@ -93,5 +93,5 @@ if(GCOVR)
             ${PROJECT_SOURCE_DIR}/examples/counter/coverage.sh ${CMAKE_CURRENT_BINARY_DIR}/example-counter)
     set_tests_properties(example_counter PROPERTIES
         TIMEOUT 600
-        PASS_REGULAR_EXPRESSION "CounterView.qml +[0-9]+ +[0-9]+ +100%")
+        PASS_REGULAR_EXPRESSION "main.qml +[0-9]+ +[0-9]+ +100%")
 endif()
