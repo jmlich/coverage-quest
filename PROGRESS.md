@@ -10,6 +10,11 @@ Short log for the maintainers and for the next work session. Newest first.
   `ExecutionEngine::compileModule`. `QQmlScriptBlob::scriptData()` is not exported, so the type loader is not used.
 - Decided: license LGPL-2.1-or-later (C4); hook by `LD_PRELOAD`, `attach()` as fallback (Q6); console first, then
   GitHub CI (Q9); feature list in `spec/qml-features.md` (Q8).
+- Q6 in the spike: `LD_PRELOAD=libcoverage-quest-preload.so COVERAGE_QUEST_OUTPUT=FILE app` collects QML lines in
+  an unchanged app, also in the mvc-demo `tst_qml`. The library calls `QQmlDebuggingEnabler::enableDebugging()`,
+  `setServices()` and `startDebugConnector()` from `Q_COREAPP_STARTUP_FUNCTION`; its connector is a static plugin in
+  the same `.so`. Found: `removeEngine()` comes before `Component.onDestruction`, so the collector writes its hits
+  in its destructor.
 - Found: Qt 6.10 does not parse `virtual` and `final` properties (Qt 6.11).
 
 ## 2026-12-03

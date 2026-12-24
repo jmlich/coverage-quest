@@ -20,7 +20,8 @@ Everything that was asked for and is not done yet. Not in order of priority.
 
 - [ ] Simple CMake example in the user documentation.
 - [ ] CMake module (`find_package(coverage-quest)`).
-- [ ] Spike: `LD_PRELOAD` plus a debug connector plugin hooks every engine (Q6).
+- [x] Spike: `LD_PRELOAD` plus a debug connector plugin hooks every engine (Q6).
+- [ ] Exclude Qt's own QML (`qrc:/qt-project.org/`) from the report by default.
 - [ ] Integration example on mvc-demo.
 
 ## Example project
