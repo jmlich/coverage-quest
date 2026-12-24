@@ -60,3 +60,25 @@ target_link_libraries(spike-aot
 )
 add_test(NAME aot_module COMMAND spike-aot qrc:/qt/qml/SpikeAot/aot/Main.qml --sources ${CMAKE_CURRENT_SOURCE_DIR}/aot)
 set_tests_properties(aot_module PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+# Q6: the same fixtures in an unchanged app, with the line collector preloaded (LD_PRELOAD). The spike then compares
+# the hits file with the markers.
+qt_add_executable(plainapp plainapp/main.cpp)
+target_link_libraries(plainapp PRIVATE Qt6::Gui Qt6::Qml)
+
+add_library(coverage-quest-preload SHARED preload/preload.cpp linecollector.cpp linecollector.h)
+target_compile_definitions(coverage-quest-preload PRIVATE QT_STATICPLUGIN)
+target_link_libraries(coverage-quest-preload PRIVATE Qt6::Core Qt6::Qml Qt6::QmlPrivate)
+
+foreach(FIXTURE ${FIXTURES})
+    set(HITS ${CMAKE_CURRENT_BINARY_DIR}/preload-${FIXTURE}.hits)
+    add_test(NAME preload_run_${FIXTURE}
+        COMMAND ${CMAKE_COMMAND} -E env --unset=QT_QPA_PLATFORM QT_QPA_PLATFORM=offscreen
+            LD_PRELOAD=$<TARGET_FILE:coverage-quest-preload> COVERAGE_QUEST_OUTPUT=${HITS}
+            $<TARGET_FILE:plainapp> ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/${FIXTURE}/main.qml)
+    set_tests_properties(preload_run_${FIXTURE} PROPERTIES TIMEOUT 10 FIXTURES_SETUP preload_${FIXTURE})
+    add_test(NAME preload_check_${FIXTURE}
+        COMMAND spike ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/${FIXTURE}/main.qml --hits ${HITS})
+    set_tests_properties(preload_check_${FIXTURE} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        FIXTURES_REQUIRED preload_${FIXTURE})
+endforeach()

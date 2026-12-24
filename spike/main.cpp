@@ -67,17 +67,20 @@ int main(int argc, char* argv[])
 {
     QGuiApplication app(argc, argv);
     if (argc < 2) {
-        qCritical("usage: spike FILE.qml|qrc-url [--dump] [--sources DIR]");
+        qCritical("usage: spike FILE.qml|qrc-url [--dump] [--sources DIR] [--hits FILE]");
         return 2;
     }
     const QString arg = QString::fromLocal8Bit(argv[1]);
     bool dump = false;
     QString sourcesDir;
+    QString hitsFile;
     for (int i = 2; i < argc; i++) {
         if (QByteArray(argv[i]) == "--dump") {
             dump = true;
         } else if (QByteArray(argv[i]) == "--sources" && i + 1 < argc) {
             sourcesDir = QString::fromLocal8Bit(argv[++i]);
+        } else if (QByteArray(argv[i]) == "--hits" && i + 1 < argc) {
+            hitsFile = QString::fromLocal8Bit(argv[++i]);
         }
     }
     const QUrl url = arg.startsWith("qrc:") ? QUrl(arg) : QUrl::fromLocalFile(QFileInfo(arg).absoluteFilePath());
@@ -87,16 +90,31 @@ int main(int argc, char* argv[])
     LineCollector* collector = new LineCollector(v4);
     v4->setDebugger(collector);
 
-    QObject::connect(&engine, &QQmlEngine::quit, &app, &QCoreApplication::quit, Qt::QueuedConnection);
-    QQmlComponent component(&engine, url);
-    QObject* root = component.create();
-    if (root == nullptr) {
-        qCritical().noquote() << component.errorString();
-        return 2;
+    if (hitsFile.isEmpty()) {
+        QObject::connect(&engine, &QQmlEngine::quit, &app, &QCoreApplication::quit, Qt::QueuedConnection);
+        QQmlComponent component(&engine, url);
+        QObject* root = component.create();
+        if (root == nullptr) {
+            qCritical().noquote() << component.errorString();
+            return 2;
+        }
+        QTimer::singleShot(3000, &app, &QCoreApplication::quit);
+        app.exec();
+        delete root;
+    } else {
+        // Q6: the hits come from another process, written by the preloaded library.
+        QFile file(hitsFile);
+        if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            qCritical().noquote() << "cannot read" << hitsFile;
+            return 2;
+        }
+        while (!file.atEnd()) {
+            const QStringList fields = QString::fromUtf8(file.readLine()).trimmed().split('\t');
+            if (fields.size() == 3) {
+                collector->hits[fields[0]][fields[1].toInt()] += fields[2].toULongLong();
+            }
+        }
     }
-    QTimer::singleShot(3000, &app, &QCoreApplication::quit);
-    app.exec();
-    delete root;
 
     int failures = 0;
     const QStringList files = collector->hits.keys();
