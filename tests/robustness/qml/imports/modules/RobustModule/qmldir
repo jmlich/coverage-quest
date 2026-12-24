@@ -1,0 +1,3 @@
+module RobustModule
+RobustWidget 1.0 RobustWidget.qml
+RobustHelpers 1.0 helpers.js

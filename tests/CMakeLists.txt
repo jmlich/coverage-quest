@@ -10,8 +10,6 @@ target_link_libraries(markercheck PRIVATE Qt6::Core)
 
 set(COVERAGE_QUEST $<TARGET_FILE_DIR:plainapp>/coverage-quest)
 
-add_subdirectory(steps)
-
 # Each folder in features/ is one QML feature: main.qml and its files mark the lines that must run (// hit) and must
 # not run (// miss).
 file(GLOB FEATURES LIST_DIRECTORIES true RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/features
@@ -104,3 +102,6 @@ if(VALGRIND)
         ${CMAKE_CURRENT_SOURCE_DIR}/features/basic/main.qml)
     set_tests_properties(run_valgrind_basic PROPERTIES TIMEOUT 300)
 endif()
+
+add_subdirectory(steps)
+add_subdirectory(robustness)
