@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/qrcalias">
+        <file>main.qml</file>
+        <file alias="platform/Button.qml">./platform.kirigami/Button.qml</file>
+    </qresource>
+</RCC>

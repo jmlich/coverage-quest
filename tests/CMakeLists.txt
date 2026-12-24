@@ -83,6 +83,25 @@ add_coverage_test(qrc_imports ${CMAKE_CURRENT_SOURCE_DIR}/features/imports $<TAR
     qrc:/imports/main.qml)
 add_coverage_test(module ${CMAKE_CURRENT_SOURCE_DIR}/module $<TARGET_FILE:moduleapp>)
 
+# A .qrc that maps an alias to a file of another name, and a nested git repository that the report must skip.
+qt_add_resources(QRCALIAS_SOURCES qrcalias/qrcalias.qrc)
+target_sources(plainapp PRIVATE ${QRCALIAS_SOURCES})
+add_coverage_test(qrcalias ${CMAKE_CURRENT_SOURCE_DIR}/qrcalias $<TARGET_FILE:plainapp> qrc:/qrcalias/main.qml)
+
+# A folder with its own .git is another repository: the report leaves it out.
+set(NESTED_ROOT ${CMAKE_CURRENT_BINARY_DIR}/nested-root)
+file(MAKE_DIRECTORY ${NESTED_ROOT}/other/.git)
+file(WRITE ${NESTED_ROOT}/Own.qml "import QtQuick\nItem {\n    width: 2 * 3\n}\n")
+file(WRITE ${NESTED_ROOT}/other/Other.qml "import QtQuick\nItem {\n    width: 2 * 3\n}\n")
+add_test(NAME nested_repo_report
+    COMMAND coverage-quest-report --root ${NESTED_ROOT} --hits ${CMAKE_CURRENT_BINARY_DIR}/hits/qrcalias
+        -o ${CMAKE_CURRENT_BINARY_DIR}/reports/nested.xml)
+set_tests_properties(nested_repo_report PROPERTIES FIXTURES_REQUIRED run_qrcalias FIXTURES_SETUP nested_repo_report)
+add_test(NAME nested_repo_skipped
+    COMMAND ${CMAKE_COMMAND} -DREPORT=${CMAKE_CURRENT_BINARY_DIR}/reports/nested.xml -DTEXT=Other.qml
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/expect-not-in-report.cmake)
+set_tests_properties(nested_repo_skipped PROPERTIES FIXTURES_REQUIRED nested_repo_report)
+
 # The example project from start to end: its tests under coverage-quest, one gcovr report of C++, QML and JavaScript.
 find_program(GCOVR gcovr)
 if(GCOVR)

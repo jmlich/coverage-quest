@@ -13,20 +13,23 @@
 #include <QSaveFile>
 #include <QTextStream>
 #include <QUrl>
+#include <QXmlStreamReader>
 #include <QXmlStreamWriter>
 
 #include "codelines.h"
 
-// The source files under root, as paths relative to root. Hidden folders (.git, .rcc) and build folders (with a
-// CMakeCache.txt) below root are skipped; a folder that a symlink leads to again is read once.
-static QStringList findSources(const QString& root, const QList<QRegularExpression>& excludes)
+// The source files under root, as paths relative to root, and the .qrc files. Hidden folders (.git, .rcc), build
+// folders (with a CMakeCache.txt) and other git repositories (with a .git) below root are skipped; a folder that a
+// symlink leads to again is read once.
+static QStringList findSources(const QString& root, const QList<QRegularExpression>& excludes, QStringList* qrcFiles)
 {
     QStringList sources;
     QStringList folders = { root };
     QSet<QString> seen;
     while (!folders.isEmpty()) {
         const QDir folder(folders.takeFirst());
-        if (folder.path() != root && folder.exists(QStringLiteral("CMakeCache.txt"))) {
+        if (folder.path() != root
+            && (folder.exists(QStringLiteral("CMakeCache.txt")) || folder.exists(QStringLiteral(".git")))) {
             continue;
         }
         if (seen.contains(folder.canonicalPath())) {
@@ -41,6 +44,10 @@ static QStringList findSources(const QString& root, const QList<QRegularExpressi
                 continue;
             }
             const QString suffix = entry.suffix();
+            if (suffix == QLatin1String("qrc")) {
+                qrcFiles->append(entry.filePath());
+                continue;
+            }
             if (suffix != QLatin1String("qml") && suffix != QLatin1String("js") && suffix != QLatin1String("mjs")) {
                 continue;
             }
@@ -59,6 +66,41 @@ static QStringList findSources(const QString& root, const QList<QRegularExpressi
     return sources;
 }
 
+// qrc path -> source file relative to root, from the .qrc files: "/qml/components/platform/ButtonPL.qml" ->
+// "ui/qml/components/platform.kirigami/ButtonPL.qml" for <file alias="qml/components/platform/ButtonPL.qml">.
+static QHash<QString, QString> readQrcFiles(const QString& root, const QStringList& qrcFiles, const QStringList& sources)
+{
+    QHash<QString, QString> qrcMap;
+    for (const QString& qrcFile : qrcFiles) {
+        QFile file(qrcFile);
+        if (!file.open(QIODevice::ReadOnly)) {
+            continue;
+        }
+        const QDir qrcDir = QFileInfo(qrcFile).dir();
+        QXmlStreamReader xml(&file);
+        QString prefix;
+        while (!xml.atEnd()) {
+            xml.readNext();
+            if (!xml.isStartElement()) {
+                continue;
+            }
+            if (xml.name() == QLatin1String("qresource")) {
+                prefix = xml.attributes().value(QLatin1String("prefix")).toString();
+            } else if (xml.name() == QLatin1String("file")) {
+                const QString alias = xml.attributes().value(QLatin1String("alias")).toString();
+                const QString path = xml.readElementText().trimmed();
+                const QString source = QDir(root).relativeFilePath(QDir::cleanPath(qrcDir.filePath(path)));
+                const QString qrcPath = QDir::cleanPath(QLatin1Char('/') + prefix + QLatin1Char('/')
+                    + (alias.isEmpty() ? path : alias));
+                if (sources.contains(source)) {
+                    qrcMap.insert(qrcPath, source);
+                }
+            }
+        }
+    }
+    return qrcMap;
+}
+
 // The number of path parts at the end that a and b have in common: "qml/Main.qml" and "src/qml/Main.qml" give 2.
 static int commonEnd(const QString& a, const QString& b)
 {
@@ -73,8 +115,10 @@ static int commonEnd(const QString& a, const QString& b)
 }
 
 // The source file of a URL from a .hits file, relative to root, or an empty string. A file URL must be under root.
-// A qrc URL gets the source file with the longest common end; when two files tie, none is taken.
-static QString sourceOfUrl(const QString& urlText, const QString& root, const QStringList& sources)
+// A qrc URL gets the file of a .qrc under root, or else the source file with the longest common end; when two files
+// tie, none is taken.
+static QString sourceOfUrl(const QString& urlText, const QString& root, const QStringList& sources,
+    const QHash<QString, QString>& qrcMap)
 {
     const QUrl url(urlText);
     if (url.isLocalFile()) {
@@ -89,6 +133,10 @@ static QString sourceOfUrl(const QString& urlText, const QString& root, const QS
     }
     if (url.scheme() != QLatin1String("qrc") || url.path().startsWith(QLatin1String("/qt-project.org/"))) {
         return QString();
+    }
+    const QString mapped = qrcMap.value(QDir::cleanPath(url.path()));
+    if (!mapped.isEmpty()) {
+        return mapped;
     }
     QString best;
     int bestCount = 0;
@@ -145,7 +193,9 @@ int main(int argc, char* argv[])
         }
         excludes.append(exclude);
     }
-    const QStringList sources = findSources(root, excludes);
+    QStringList qrcFiles;
+    const QStringList sources = findSources(root, excludes, &qrcFiles);
+    const QHash<QString, QString> qrcMap = readQrcFiles(root, qrcFiles, sources);
 
     // relative source path -> line -> hits
     QMap<QString, QMap<int, quint64>> hits;
@@ -168,7 +218,7 @@ int main(int argc, char* argv[])
                 continue;
             }
             if (!sourceOfUrlCache.contains(fields.at(0))) {
-                sourceOfUrlCache.insert(fields.at(0), sourceOfUrl(fields.at(0), root, sources));
+                sourceOfUrlCache.insert(fields.at(0), sourceOfUrl(fields.at(0), root, sources, qrcMap));
             }
             const QString source = sourceOfUrlCache.value(fields.at(0));
             if (!source.isEmpty()) {
