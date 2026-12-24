@@ -1,2 +1,2 @@
-# BUG: wait with no number waits 0 ms and passes
+# wait with no number fails, not waits 0 ms
 wait half a second

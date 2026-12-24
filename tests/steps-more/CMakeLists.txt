@@ -89,11 +89,11 @@ add_steps_check(more-crlf 0 "test steps: PASS"
     ${CMAKE_CURRENT_SOURCE_DIR}/crlf.steps ${PLAINAPP} ${STEPS_QML})
 add_steps_check(more-bom 0 "test steps: PASS"
     ${CMAKE_CURRENT_SOURCE_DIR}/bom.steps ${PLAINAPP} ${STEPS_QML})
-add_steps_check(more-wait-not-a-number-bug 1 "FAILED"
+add_steps_check(more-wait-not-a-number 1 "FAILED: wait needs MS"
     ${CMAKE_CURRENT_SOURCE_DIR}/wait-not-a-number.steps ${PLAINAPP} ${STEPS_QML})
 add_steps_check(more-quit-early-bug 1 "FAILED"
     ${CMAKE_CURRENT_SOURCE_DIR}/quit-early.steps ${PLAINAPP} ${STEPS_QML})
-set_tests_properties(more-wait-not-a-number-bug more-quit-early-bug PROPERTIES WILL_FAIL TRUE)
+set_tests_properties(more-quit-early-bug PROPERTIES WILL_FAIL TRUE)
 add_steps_check(more-dialog-open 0 "test steps: PASS"
     ${CMAKE_CURRENT_SOURCE_DIR}/dialog-open.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/dialog-open.qml)
 

@@ -163,7 +163,12 @@ void TestSteps::runStep(const QString& command, const QString& argument)
             fail("size needs WIDTH HEIGHT");
         }
     } else if (command == "wait") {
-        QTimer::singleShot(argument.toInt(), this, &TestSteps::stepDone);
+        QList<int> numbers;
+        if (readNumbers(argument, 1, &numbers)) {
+            QTimer::singleShot(numbers.at(0), this, &TestSteps::stepDone);
+        } else {
+            fail("wait needs MS");
+        }
     } else if (command == "waitfor" || command == "click") {
         poll(command, argument);
     } else if (command == "expect") {
