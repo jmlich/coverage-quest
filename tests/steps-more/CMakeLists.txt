@@ -68,10 +68,9 @@ set_tests_properties(more-splash-close-bug more-splash-destroy-bug PROPERTIES WI
 # 4. Failures: exit codes and messages
 add_steps_check(more-missing-file 1 "FAILED: cannot open .*/no-such.steps"
     ${CMAKE_CURRENT_SOURCE_DIR}/no-such.steps ${PLAINAPP} ${STEPS_QML})
-# readlink -f gives nothing for a file in a missing folder: the app runs with no steps and never quits.
-add_steps_check(more-missing-folder-bug 1 "FAILED: cannot open"
+# A file in a missing folder: the app must not run with no steps and never quit.
+add_steps_check(more-missing-folder 1 "FAILED: cannot open"
     ${CMAKE_CURRENT_SOURCE_DIR}/no-such-folder/no-such.steps ${PLAINAPP} ${STEPS_QML})
-set_tests_properties(more-missing-folder-bug PROPERTIES WILL_FAIL TRUE)
 add_steps_check(more-empty-file 0 "test steps: PASS"
     ${CMAKE_CURRENT_SOURCE_DIR}/empty.steps ${PLAINAPP} ${STEPS_QML})
 add_steps_check(more-comments-only 0 "test steps: PASS"
@@ -117,6 +116,17 @@ set_tests_properties(more-shots-not-empty-view PROPERTIES DEPENDS more-quick-vie
 add_more_steps(more-shot-uniform shot-uniform.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/uniform.qml)
 add_test(NAME more-shotcheck-uniform COMMAND shotcheck 64 64 ${SHOTS}/uniform.png)
 set_tests_properties(more-shotcheck-uniform PROPERTIES DEPENDS more-shot-uniform WILL_FAIL TRUE)
+# A relative --shots folder is taken from the folder where coverage-quest starts, not where the app runs.
+add_test(NAME more-shots-relative
+    COMMAND ${COVERAGE_QUEST} --hits ${HITS} --steps ${CMAKE_CURRENT_SOURCE_DIR}/shot-uniform.steps
+        --shots shots-relative bash -c "cd / && exec \"$0\" \"$@\"" ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/uniform.qml)
+set_tests_properties(more-shots-relative PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    TIMEOUT 30)
+add_test(NAME more-shots-relative-saved
+    COMMAND ${CMAKE_COMMAND} -E md5sum ${CMAKE_CURRENT_BINARY_DIR}/shots-relative/uniform.png)
+set_tests_properties(more-shots-relative-saved PROPERTIES DEPENDS more-shots-relative)
 
 # The same on X11 under Xvfb, with no window manager.
 find_program(XVFB_RUN xvfb-run)

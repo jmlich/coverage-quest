@@ -23,11 +23,13 @@ while [ $# -ge 1 ]; do
         ;;
     --steps)
         [ $# -ge 2 ] || usage
-        export COVERAGE_QUEST_STEPS=$(readlink -f "$2")
+        # -m: a path in a missing folder stays a path, and the app reports that it cannot open it
+        export COVERAGE_QUEST_STEPS=$(readlink -m "$2")
         ;;
     --shots)
         [ $# -ge 2 ] || usage
-        export COVERAGE_QUEST_SHOTS=$2
+        # Absolute, so that an app that changes its current folder saves the pictures in the same place
+        export COVERAGE_QUEST_SHOTS=$(readlink -m "$2")
         ;;
     *)
         break
