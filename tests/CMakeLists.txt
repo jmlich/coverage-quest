@@ -82,3 +82,14 @@ add_coverage_test(qrc_basic ${CMAKE_CURRENT_SOURCE_DIR}/features/basic $<TARGET_
 add_coverage_test(qrc_imports ${CMAKE_CURRENT_SOURCE_DIR}/features/imports $<TARGET_FILE:plainapp>
     qrc:/imports/main.qml)
 add_coverage_test(module ${CMAKE_CURRENT_SOURCE_DIR}/module $<TARGET_FILE:moduleapp>)
+
+# The example project from start to end: its tests under coverage-quest, one gcovr report of C++, QML and JavaScript.
+find_program(GCOVR gcovr)
+if(GCOVR)
+    add_test(NAME example_counter
+        COMMAND ${CMAKE_COMMAND} -E env --modify PATH=path_list_prepend:$<TARGET_FILE_DIR:plainapp>
+            ${PROJECT_SOURCE_DIR}/examples/counter/coverage.sh ${CMAKE_CURRENT_BINARY_DIR}/example-counter)
+    set_tests_properties(example_counter PROPERTIES
+        TIMEOUT 600
+        PASS_REGULAR_EXPRESSION "CounterView.qml +[0-9]+ +[0-9]+ +100%")
+endif()
