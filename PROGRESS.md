@@ -2,6 +2,19 @@
 
 Short log for the maintainers and for the next work session. Newest first.
 
+## 2026-12-24 (implementation)
+
+- `coverage-quest` (wrapper, `LD_PRELOAD`), `libcoverage-quest.so` (debug connector, line collector, steps runner)
+  and `coverage-quest-report` (Cobertura) work from the console. All CTest tests pass: 28 QML feature fixtures through
+  an app with no coverage code, qrc and QML module apps, the steps runner, and the counter example with one gcovr
+  report of C++, QML and JavaScript.
+- The report compiles each file with the qmlcachegen compiler in debug mode (`qCompileQmlFile`), without imports, so
+  files with app-registered types compile too. Its lines match the lines of the engine in all fixtures.
+- Found: a binding to one enum value is compiled but never runs (Qt makes it a constant); the report drops it.
+- Found: `TestCase` is `visible: false`; mouse clicks need `visible: true` on it.
+- Found: `Qt.createQmlObject` hits go to a URL made from its third argument; they are not in the report.
+- The steps runner is the libglacierapp one with `size` and the shot command of harbour-amazfish.
+
 ## 2026-12-24
 
 - Q13 in the spike: each `.qml`, `.js` and `.mjs` file is compiled without running it; the line tables of its

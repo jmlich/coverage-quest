@@ -4,34 +4,36 @@ Everything that was asked for and is not done yet. Not in order of priority.
 
 ## Collector
 
-- [ ] Code lines of files that never ran (Q13): compile without running, read the line table, drop bracket-only lines.
-- [ ] Write Cobertura XML; merge with the C++ part in one gcovr report.
-- [ ] Leave generated files out of the report by default.
+- [x] Code lines of files that never ran (Q13): compile without running, read the line table, drop bracket-only lines.
+- [x] Write Cobertura XML; merge with the C++ part in one gcovr report.
+- [x] Leave generated files out of the report by default (gcovr.cfg for C++; the QML report reads sources only).
 - [ ] WorkerScript (its own engine in another thread).
 - [ ] Qt versions other than 6.10 (Nemo).
 - [ ] Other platforms than Linux.
 
 ## Tests of the framework
 
-- [ ] The full QML feature list from the Qt documentation, one small project per feature.
+- [x] The full QML feature list from the Qt documentation, one small project per feature (spec/qml-features.md).
+- [ ] Fixtures for C++ types in QML (`QML_ELEMENT`, `Q_INVOKABLE`) and context properties.
+- [ ] Report QML created from strings (`Qt.createQmlObject`); today the hits go to a file that does not exist.
 - [ ] Reuse the qoverage tests (keep GPL-3.0-only, SPDX headers); contribute improvements back.
 
 ## Integration into user projects
 
-- [ ] Simple CMake example in the user documentation.
+- [x] Simple CMake example in the user documentation (examples/counter).
 - [ ] CMake module (`find_package(coverage-quest)`).
 - [x] Spike: `LD_PRELOAD` plus a debug connector plugin hooks every engine (Q6).
-- [ ] Exclude Qt's own QML (`qrc:/qt-project.org/`) from the report by default.
+- [x] Exclude Qt's own QML (`qrc:/qt-project.org/`) from the report by default.
 - [ ] Integration example on mvc-demo.
 
 ## Example project
 
 - [ ] C++ coverage, Valgrind and ASan in CI.
-- [ ] QML unit tests; `tst_*` files reach 100 % line coverage.
-- [ ] Scenario files like the harbour-amazfish steps files, with element selectors (Q16: objectName first, more kinds later); screenshots from the console first, then in GitHub CI (Q9). GitLab (artifacts and JUnit
+- [x] QML unit tests; `tst_*` files reach 100 % line coverage (examples/counter).
+- [x] Scenario files like the harbour-amazfish steps files, with element selectors (Q16: objectName first, more kinds later); screenshots from the console first (done), then in GitHub CI (Q9, todo). GitLab (artifacts and JUnit
       attachments) later.
 
 ## Documentation
 
-- [ ] User documentation, readable without knowing the internals.
+- [x] User documentation, readable without knowing the internals (README.md, doc/steps.md).
 - [ ] Keep PROGRESS.md up to date.

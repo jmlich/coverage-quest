@@ -1,7 +1,108 @@
 # coverage-quest
 
-Line coverage of QML and JavaScript for Qt 6 apps, in the same report as the C++ coverage.
+Line coverage of QML and JavaScript for Qt 6 apps, in the same report as the C++ coverage. It works like Valgrind:
+you run an unchanged app or test under the `coverage-quest` command. It can also run UI test steps on the app and save
+screenshots.
 
-Status: design and spike. See [spec/](spec/README.md).
+- No change in the app, no rebuild: the command preloads a library (`LD_PRELOAD`) that collects the QML lines.
+- QML from files, from Qt resources (`.qrc`) and from QML modules (`qt_add_qml_module`), also when qmlcachegen
+  compiled it to C++.
+- Files that never ran show 0 %, not "no data".
+- The report is Cobertura XML, so gcovr merges it with the gcov results of the C++ code into one report.
 
-License: LGPL-2.1-or-later, see [COPYING](COPYING).
+Status: first version, Linux, Qt 6.10. See [PROGRESS.md](PROGRESS.md) and [TODO.md](TODO.md).
+
+## Build and install
+
+Needs Qt 6.10 with its private development files (`Qt6QmlPrivate`, `Qt6QmlCompilerPrivate`), CMake 3.25 and a C++17
+compiler. gcovr 7 is needed for the merged report.
+
+```bash
+cmake -B build -DCMAKE_INSTALL_PREFIX=/usr/local
+cmake --build build
+sudo cmake --install build
+```
+
+To run the tests of coverage-quest itself, add `-DBUILD_TESTING=ON` and run `ctest --test-dir build`.
+
+## Use it
+
+Run the tests of your project under `coverage-quest`, then write the report:
+
+```bash
+coverage-quest --hits build/qml-hits ctest --test-dir build
+coverage-quest-report --root . --hits build/qml-hits -o build/qml.xml
+```
+
+- `coverage-quest [--hits DIR] [--steps FILE] [--shots DIR] APP [ARGS...]` runs APP. Every process that APP starts
+  gets the library too, so it can be `ctest`. Each QML engine writes the lines it ran to `DIR/APP-PID-N.hits`. The
+  files add up over runs, as gcov `.gcda` files do: delete the folder to start from zero. Default:
+  `coverage-quest-hits`.
+- `coverage-quest-report [--root DIR] [--hits DIR] [-o FILE] [--exclude REGEX]` reads all `.hits` files and writes
+  the Cobertura report of every `.qml`, `.js` and `.mjs` file under `--root`. Hidden folders and build folders (with
+  a `CMakeCache.txt`) are skipped; `--exclude` leaves out more. Qt's own QML files are never in the report.
+
+## One report of C++, QML and JavaScript
+
+Build the C++ code with `--coverage`, run the tests under `coverage-quest`, then merge with gcovr. gcovr runs gcov
+only when it gets no tracefile, so the C++ part is a step of its own:
+
+```bash
+gcovr -r . build --json build/cpp.json
+gcovr -r . --json-add-tracefile build/cpp.json --cobertura-add-tracefile build/qml.xml --html-details coverage.html
+```
+
+[examples/counter](examples/counter) is a complete small project: an app with its QML in `qml.qrc`, a Qt Test, a
+Qt Quick Test and a UI scenario. Its [coverage.sh](examples/counter/coverage.sh) does all the steps:
+
+```
+File                                       Lines    Exec  Cover   Missing
+------------------------------------------------------------------------------
+counter.cpp                                   22      22   100%
+CounterView.qml                                8       8   100%
+format.js                                      4       4   100%
+main.cpp                                       9       8    88%   14
+main.qml                                       1       1   100%
+tests/qml/tst_CounterView.qml                 20      20   100%
+tests/qml/tst_qml.cpp                          3       3   100%
+tests/tst_counter.cpp                         25      25   100%
+```
+
+To leave the code that moc, rcc and qmlcachegen generate out of the C++ part, use a `gcovr.cfg` like the one of the
+example.
+
+## UI test steps and screenshots
+
+`coverage-quest --steps FILE APP` runs the steps of a plain text file on the first window of the app: click, type,
+wait for a condition, check a value, save a screenshot. Then the app quits with exit code 0, or 1 when a step failed.
+See [doc/steps.md](doc/steps.md).
+
+## Which lines count
+
+A line counts when it has code that runs:
+
+- Bindings with an expression, function bodies, signal handlers, and the first line of a function or handler.
+- `} else {`, `try {` and `} finally {`, because the engine runs code there.
+
+These lines do not count:
+
+- Static values (`width: 100`, `text: "Save"`) and `qsTr("Save")` alone: Qt sets them without running code.
+- Bindings to one enum value (`horizontalAlignment: Text.AlignHCenter`): Qt makes them a constant.
+- Lines with only brackets, commas and semicolons, `enum` blocks and `ListElement`.
+
+Each folder in [tests/features](tests/features) shows one QML feature with `// hit`, `// miss` and `// none`
+markers; the tests check the report against them.
+
+## Limits
+
+- It uses private Qt API (the QML engine debugger interface and the QML compiler), so it must be built against the
+  same Qt version as the app. Tested with Qt 6.10.
+- QML debugging with `-qmljsdebugger` or Qt Creator does not work at the same time.
+- With the library, the QML engine runs bytecode only, also for functions compiled to C++: tests run slower.
+- `WorkerScript` code and QML created from strings with `Qt.createQmlObject()` are not in the report.
+- Several source files with the same name in different folders can make a qrc URL ambiguous; the report then
+  skips it with a warning.
+
+## License
+
+LGPL-2.1-or-later, see [COPYING](COPYING). The design notes are in [spec/](spec/README.md).
