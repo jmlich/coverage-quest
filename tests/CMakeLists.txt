@@ -38,3 +38,47 @@ foreach(FEATURE ${FEATURES})
         COMMAND markercheck ${REPORT} ${CMAKE_CURRENT_SOURCE_DIR}/features/${FEATURE})
     set_tests_properties(markers_${FEATURE} PROPERTIES FIXTURES_REQUIRED report_${FEATURE})
 endforeach()
+
+# The same checks for QML that the app loads from Qt resources (qrc) and from a QML module (qt_add_qml_module). The
+# report finds the source file of a qrc URL by the end of its path.
+qt_add_resources(plainapp "features"
+    PREFIX "/"
+    BASE features
+    FILES
+        features/basic/main.qml
+        features/imports/main.qml
+        features/imports/module.mjs
+        features/imports/shared.js
+        features/imports/stateful.js
+)
+
+qt_add_executable(moduleapp moduleapp/main.cpp)
+qt_add_qml_module(moduleapp
+    URI CoverageQuestModule
+    QML_FILES
+        module/qml/Main.qml
+        module/qml/Helper.qml
+)
+target_link_libraries(moduleapp PRIVATE Qt6::Gui Qt6::Qml Qt6::Quick)
+
+function(add_coverage_test NAME ROOT)
+    set(HITS ${CMAKE_CURRENT_BINARY_DIR}/hits/${NAME})
+    set(REPORT ${CMAKE_CURRENT_BINARY_DIR}/reports/${NAME}.xml)
+    add_test(NAME clean_${NAME} COMMAND ${CMAKE_COMMAND} -E rm -rf ${HITS})
+    set_tests_properties(clean_${NAME} PROPERTIES FIXTURES_SETUP clean_${NAME})
+    add_test(NAME run_${NAME} COMMAND ${COVERAGE_QUEST} --hits ${HITS} ${ARGN})
+    set_tests_properties(run_${NAME} PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 20
+        FIXTURES_REQUIRED clean_${NAME}
+        FIXTURES_SETUP run_${NAME})
+    add_test(NAME report_${NAME} COMMAND coverage-quest-report --root ${ROOT} --hits ${HITS} -o ${REPORT})
+    set_tests_properties(report_${NAME} PROPERTIES FIXTURES_REQUIRED run_${NAME} FIXTURES_SETUP report_${NAME})
+    add_test(NAME markers_${NAME} COMMAND markercheck ${REPORT} ${ROOT})
+    set_tests_properties(markers_${NAME} PROPERTIES FIXTURES_REQUIRED report_${NAME})
+endfunction()
+
+add_coverage_test(qrc_basic ${CMAKE_CURRENT_SOURCE_DIR}/features/basic $<TARGET_FILE:plainapp> qrc:/basic/main.qml)
+add_coverage_test(qrc_imports ${CMAKE_CURRENT_SOURCE_DIR}/features/imports $<TARGET_FILE:plainapp>
+    qrc:/imports/main.qml)
+add_coverage_test(module ${CMAKE_CURRENT_SOURCE_DIR}/module $<TARGET_FILE:moduleapp>)
