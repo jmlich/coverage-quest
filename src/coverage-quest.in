@@ -6,6 +6,7 @@
 # The files add up over many runs, as gcov .gcda files do; coverage-quest-report reads them all.
 # With --steps, the app runs the UI test steps of FILE on its first window and quits (doc/steps.md); shot steps save
 # their pictures in the --shots folder (default: the current folder).
+# Put valgrind inside: coverage-quest valgrind APP. Around the script, valgrind checks only bash.
 set -u
 
 function usage() {
@@ -43,5 +44,7 @@ fi
 mkdir -p "$HITS_DIR"
 COVERAGE_QUEST_DIR=$(readlink -f "$HITS_DIR")
 export COVERAGE_QUEST_DIR
+# An ASan app refuses to start when the preload comes before libasan; the user's own ASAN_OPTIONS still win.
+export ASAN_OPTIONS="verify_asan_link_order=0${ASAN_OPTIONS:+:$ASAN_OPTIONS}"
 export LD_PRELOAD="$(readlink -f "$LIBRARY")${LD_PRELOAD:+:$LD_PRELOAD}"
 exec "$@"

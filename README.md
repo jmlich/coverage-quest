@@ -71,6 +71,19 @@ tests/tst_counter.cpp                         25      25   100%
 To leave the code that moc, rcc and qmlcachegen generate out of the C++ part, use a `gcovr.cfg` like the one of the
 example.
 
+## Valgrind and AddressSanitizer
+
+Put Valgrind inside `coverage-quest`. The other way round, Valgrind checks only the `coverage-quest` script, and the
+app runs unchecked:
+
+```bash
+coverage-quest --hits build/qml-hits valgrind --error-exitcode=1 --leak-check=full ./app
+```
+
+An app built with `-fsanitize=address` runs under `coverage-quest` as it is. The command sets
+`ASAN_OPTIONS=verify_asan_link_order=0`, because ASan refuses a preloaded library before its own; your own
+`ASAN_OPTIONS` are kept. A process that ASan stops writes no hits.
+
 ## UI test steps and screenshots
 
 `coverage-quest --steps FILE APP` runs the steps of a plain text file on the first window of the app: click, type,

@@ -95,3 +95,12 @@ if(GCOVR)
         TIMEOUT 600
         PASS_REGULAR_EXPRESSION "main.qml +[0-9]+ +[0-9]+ +100%")
 endif()
+
+# Valgrind runs inside coverage-quest: the app is checked, and the hits are still written.
+find_program(VALGRIND valgrind)
+if(VALGRIND)
+    add_coverage_test(valgrind_basic ${CMAKE_CURRENT_SOURCE_DIR}/features/basic
+        ${VALGRIND} --error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite $<TARGET_FILE:plainapp>
+        ${CMAKE_CURRENT_SOURCE_DIR}/features/basic/main.qml)
+    set_tests_properties(run_valgrind_basic PROPERTIES TIMEOUT 300)
+endif()
