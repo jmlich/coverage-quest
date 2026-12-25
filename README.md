@@ -1,5 +1,7 @@
 # coverage-quest
 
+[![CI](https://github.com/jmlich/coverage-quest/actions/workflows/ci.yml/badge.svg)](https://github.com/jmlich/coverage-quest/actions/workflows/ci.yml)
+
 Line coverage of QML and JavaScript for Qt 6 apps, in the same report as the C++ coverage. It works like Valgrind:
 you run an unchanged app or test under the `coverage-quest` command. It can also run UI test steps on the app and save
 screenshots.
