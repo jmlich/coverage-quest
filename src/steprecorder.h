@@ -21,7 +21,8 @@ class QQuickWindow;
 // Writes what the user does in the Qt Quick windows of the app as a steps file (doc/steps.md), which TestSteps
 // replays. Created when the first window is shown. It shows its own window, RecorderPanel.qml, with the steps to edit
 // and buttons for the steps that a click cannot record: wait for and expect a condition of an item, a screenshot.
-// The file is written again after every change.
+// The file is written again after every change. stepsFile is a steps file, new or to continue, or a folder: the
+// window lists the steps files of the folder, and the steps go to the one that the user opens there.
 //   a click on an item with an id or objectName   click NAME
 //   any other click                               tap X Y
 //   a long press                                  hold X Y MS
@@ -34,7 +35,9 @@ class QQuickWindow;
 class StepRecorder : public QObject {
     Q_OBJECT
     Q_PROPERTY(QStringList steps READ steps NOTIFY stepsChanged)
-    Q_PROPERTY(QString file READ file CONSTANT)
+    Q_PROPERTY(QString file READ file NOTIFY fileChanged)
+    // The steps files in the folder of file, by name
+    Q_PROPERTY(QStringList files READ files NOTIFY filesChanged)
     Q_PROPERTY(bool paused MEMBER m_paused NOTIFY pausedChanged)
     // waitfor or expect while the user picks an item in the app, else empty
     Q_PROPERTY(QString picking READ picking NOTIFY pickingChanged)
@@ -48,10 +51,13 @@ public:
 
     QStringList steps() const { return m_steps; }
     QString file() const { return m_stepsFile; }
+    QStringList files() const;
     QString picking() const { return m_picking; }
     QStringList choices() const { return m_choices; }
 
     // The panel changes the steps by their index.
+    // A file in the folder by its name; a missing one is made, with the size of the app window.
+    Q_INVOKABLE void openFile(const QString& name);
     Q_INVOKABLE void add(const QString& step);
     Q_INVOKABLE void setStep(int index, const QString& step);
     Q_INVOKABLE void insertStep(int index, const QString& step);
@@ -65,6 +71,8 @@ public:
 
 signals:
     void stepsChanged();
+    void fileChanged();
+    void filesChanged();
     void pausedChanged();
     void pickingChanged();
     void choicesChanged();
@@ -84,6 +92,7 @@ private:
     QString clickName(const QPointF& position);
     void writePending();
 
+    QString m_folder;
     QString m_stepsFile;
     QStringList m_steps;
     QPointer<QQuickWindow> m_appWindow;

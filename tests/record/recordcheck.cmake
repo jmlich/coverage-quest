@@ -4,6 +4,11 @@
 # Usage: cmake -DCOVERAGE_QUEST=PATH -DAPP=PATH [-DUSERAPP=PATH] -DQML=FILE -DDIR=SOURCE_DIR -DWORK=DIR
 #     [-DEXPECTED=FILE] [-DCHECKS=FILE] -P recordcheck.cmake
 file(MAKE_DIRECTORY ${WORK})
+# The recorder continues a steps file that is there.
+file(GLOB OLD_STEPS ${WORK}/*.steps)
+if(OLD_STEPS)
+    file(REMOVE ${OLD_STEPS})
+endif()
 if(NOT DEFINED EXPECTED)
     set(EXPECTED expected.steps)
 endif()

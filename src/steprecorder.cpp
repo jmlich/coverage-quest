@@ -6,7 +6,9 @@
 #include "teststeps.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QKeySequence>
@@ -28,12 +30,19 @@ static const int pauseTime = 1000;
 
 StepRecorder::StepRecorder(QQuickWindow* window, const QString& stepsFile)
     : QObject(QCoreApplication::instance())
-    , m_stepsFile(stepsFile)
     , m_appWindow(window)
 {
-    m_steps.append(QString("size %1 %2").arg(window->width()).arg(window->height()));
-    if (!save()) {
-        qWarning("coverage-quest: cannot write %s; nothing is recorded", qPrintable(stepsFile));
+    const QFileInfo info(stepsFile);
+    QString name = info.fileName();
+    m_folder = info.absolutePath();
+    if (info.isDir()) {
+        // The first steps file of the folder, or a new one
+        m_folder = info.absoluteFilePath();
+        name = files().value(0, "scenario-1.steps");
+    }
+    openFile(name);
+    if (!QFileInfo(m_stepsFile).isWritable()) {
+        qWarning("coverage-quest: cannot write %s; nothing is recorded", qPrintable(m_stepsFile));
         return;
     }
     m_idle.start();
@@ -325,6 +334,42 @@ bool StepRecorder::save()
         out << step << "\n";
     }
     return true;
+}
+
+QStringList StepRecorder::files() const
+{
+    return QDir(m_folder).entryList(QStringList { "*.steps" }, QDir::Files, QDir::Name);
+}
+
+void StepRecorder::openFile(const QString& name)
+{
+    QString fileName = name.trimmed();
+    if (fileName.isEmpty()) {
+        return;
+    }
+    if (!fileName.endsWith(".steps")) {
+        fileName += ".steps";
+    }
+    writePending();
+    m_stepsFile = QDir(m_folder).filePath(fileName);
+    m_steps.clear();
+    QFile file(m_stepsFile);
+    if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QTextStream in(&file);
+        while (!in.atEnd()) {
+            const QString line = in.readLine();
+            // The first line that save() writes
+            if (!line.startsWith("# Recorded by coverage-quest")) {
+                m_steps.append(line);
+            }
+        }
+    } else if (m_appWindow) {
+        m_steps.append(QString("size %1 %2").arg(m_appWindow->width()).arg(m_appWindow->height()));
+        save();
+        emit filesChanged();
+    }
+    emit fileChanged();
+    emit stepsChanged();
 }
 
 void StepRecorder::add(const QString& step)

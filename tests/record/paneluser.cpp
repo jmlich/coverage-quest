@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Uses the window of the recorder on the QML file given as argument, as a person would, with QTest events: a click
-// in the app, a wait for a picked item, a shot, a typed step, then insert, edit, move and remove, and a click while
-// paused. Saves the recorder window to panel.png in the current folder.
+// in the app, a wait for a picked item, a shot, a typed step, then insert, edit, move and remove, a second steps file,
+// and a click while paused. Saves the recorder window to panel.png in the current folder, where the steps files are.
+#include <QFile>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
@@ -111,6 +112,25 @@ int main(int argc, char* argv[])
     }
     typeText(panel, "wait 10");
     if (!clickItem(panel, "up 2") || !clickItem(panel, "remove 4")) {
+        return 1;
+    }
+
+    // a second scenario in a new file of the same folder, then back to the first one
+    if (!clickItem(panel, "newFileName")) {
+        return 1;
+    }
+    typeText(panel, "second");
+    if (!clickItem(panel, "newStep")) {
+        return 1;
+    }
+    typeText(panel, "js root.count = 7");
+    QFile second("second.steps");
+    const QString secondText = second.open(QIODevice::ReadOnly) ? QString::fromUtf8(second.readAll()) : QString();
+    if (!secondText.endsWith("size 400 420\njs root.count = 7\n")) {
+        qCritical("second.steps is wrong: %s", qPrintable(secondText));
+        return 1;
+    }
+    if (!clickItem(panel, "file recorded.steps")) {
         return 1;
     }
 

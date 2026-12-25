@@ -92,6 +92,9 @@ To write a steps file by using the app, record it, then use the app and close it
 coverage-quest --record my.steps build-counter/counter
 ```
 
+`--record` takes a steps file or a folder. A file that exists is continued. With a folder, the first steps file in it
+is opened, or `scenario-1.steps` is made.
+
 Each click and key becomes a step. In the counter demo, six clicks on **+** and one on **Reset** give:
 
 ```
@@ -118,8 +121,20 @@ click resetButton
 | press one of the keys of `key` | `key NAME` |
 | wait more than one second | `wait 1000` |
 
-A recording checks nothing. Add `expect` and `waitfor` lines where the app must be in a known state, then replay
-the file with `--steps`.
+Next to the app, the recorder opens its own window. Each change there is saved to the file at once:
+
+- **Steps files:** the steps files of the folder, one test scenario each. Click one to open it; new steps go to the
+  open file. **New** makes a file.
+- **Steps:** edit a step in its field; **+** inserts an empty step below, **-** removes it, **Up** moves it up. The
+  field at the bottom adds any step, for example `waitfor stack.depth === 2`.
+- **Wait for** and **Expect:** click the button, then an item in the app, for example the page that has to load. The
+  click doesn't reach the app. The window lists the conditions that hold for the named items there now, such as
+  `waitfor __steps.item("loader").status === Loader.Ready`, `!stack.busy`, or a property and its value. Click one to
+  add it.
+- **Shot:** adds `shot 01`, `shot 02`, and so on.
+- **Pause:** what you do in the app is not recorded until **Record**, for example to get the app ready.
+
+A recording checks only what you add with **Wait for** and **Expect**. Replay the file with `--steps`.
 
 `click NAME` clicks the middle of the item, so the recorder writes it only when that hits the same place:
 
@@ -130,9 +145,9 @@ the file with `--steps`.
 `tap`, `hold`, and `drag` use window coordinates, so they break when the layout changes. Give an id to the items you
 click often.
 
-Not recorded: the right and middle mouse buttons, touch with one or three fingers, and keys with Ctrl, Alt, or Meta. Keys that
-`key` doesn't know become a comment, for example `# not recorded: the key Tab`. Spaces at the start or end of the
-typed text are lost, because the steps file trims its lines.
+Not recorded: the right and middle mouse buttons, touch with one or three fingers, and keys with Ctrl, Alt, or
+Meta. Keys that `key` doesn't know become a comment, for example `# not recorded: the key Tab`. Spaces at the start or
+end of the typed text are lost, because the steps file trims its lines.
 
 `--record` sets the variable `COVERAGE_QUEST_RECORD`. With `--steps` too, the recorder writes what the steps do; the
 tests of coverage-quest use that.
