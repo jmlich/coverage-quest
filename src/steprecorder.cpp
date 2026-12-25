@@ -97,7 +97,7 @@ bool StepRecorder::eventFilter(QObject* watched, QEvent* event)
 {
     QQuickWindow* window = qobject_cast<QQuickWindow*>(watched);
     const QEvent::Type type = event->type();
-    if (m_paused || (m_panel && window == m_panel)) {
+    if (m_paused || m_playing || (m_panel && window == m_panel)) {
         return false;
     }
     if (window && (type == QEvent::MouseButtonPress || type == QEvent::MouseButtonRelease || type == QEvent::MouseMove)
@@ -329,9 +329,12 @@ void StepRecorder::touch(QTouchEvent* event)
 
 void StepRecorder::addStep(const QString& step)
 {
-    m_steps.append(step);
+    m_steps.insert(m_nextStep, step);
+    m_results.insert(m_nextStep, QString());
+    m_nextStep++;
     save();
     emit stepsChanged();
+    emit playChanged();
 }
 
 bool StepRecorder::save()
@@ -380,8 +383,13 @@ void StepRecorder::openFile(const QString& name)
         save();
         emit filesChanged();
     }
+    // A new file starts at the size the app has now; the steps of a file that is there are still to run.
+    m_nextStep = file.isOpen() ? 0 : m_steps.size();
+    m_results = QStringList(m_steps.size(), QString());
+    m_runTo = -1;
     emit fileChanged();
     emit stepsChanged();
+    emit playChanged();
 }
 
 void StepRecorder::add(const QString& step)
@@ -395,25 +403,38 @@ void StepRecorder::setStep(int index, const QString& step)
 {
     if (index >= 0 && index < m_steps.size()) {
         m_steps[index] = step;
+        m_results[index].clear();
         save();
         emit stepsChanged();
+        emit playChanged();
     }
 }
 
 void StepRecorder::insertStep(int index, const QString& step)
 {
     writePending();
-    m_steps.insert(qBound(0, index, int(m_steps.size())), step);
+    const int at = qBound(0, index, int(m_steps.size()));
+    m_steps.insert(at, step);
+    m_results.insert(at, QString());
+    if (at < m_nextStep) {
+        m_nextStep++;
+    }
     save();
     emit stepsChanged();
+    emit playChanged();
 }
 
 void StepRecorder::removeStep(int index)
 {
     if (index >= 0 && index < m_steps.size()) {
         m_steps.removeAt(index);
+        m_results.removeAt(index);
+        if (index < m_nextStep) {
+            m_nextStep--;
+        }
         save();
         emit stepsChanged();
+        emit playChanged();
     }
 }
 
@@ -421,8 +442,15 @@ void StepRecorder::moveStep(int from, int to)
 {
     if (from >= 0 && from < m_steps.size() && to >= 0 && to < m_steps.size()) {
         m_steps.move(from, to);
+        m_results.move(from, to);
+        if (from < m_nextStep && to >= m_nextStep) {
+            m_nextStep--;
+        } else if (from >= m_nextStep && to < m_nextStep) {
+            m_nextStep++;
+        }
         save();
         emit stepsChanged();
+        emit playChanged();
     }
 }
 
@@ -460,6 +488,60 @@ void StepRecorder::choose(int index)
         add(m_choices.at(index));
     }
     cancelPick();
+}
+
+void StepRecorder::setNextStep(int index)
+{
+    if (!m_playing && index >= 0 && index <= m_steps.size()) {
+        m_nextStep = index;
+        emit playChanged();
+    }
+}
+
+void StepRecorder::runNext()
+{
+    if (m_playing || m_nextStep >= m_steps.size() || !m_appWindow) {
+        return;
+    }
+    writePending();
+    if (!m_player) {
+        m_player = new TestSteps(m_appWindow, this);
+        connect(m_player, &TestSteps::lineDone, this, &StepRecorder::stepDone);
+    }
+    m_playing = true;
+    m_results[m_nextStep] = "running";
+    emit playChanged();
+    m_player->runLine(m_steps.at(m_nextStep), m_stepsFile);
+}
+
+void StepRecorder::runTo(int index)
+{
+    m_runTo = index;
+    runNext();
+}
+
+void StepRecorder::stop()
+{
+    m_runTo = -1;
+}
+
+// A failed step stays the next one, to fix it and run it again.
+void StepRecorder::stepDone(bool ok, const QString& message)
+{
+    m_playing = false;
+    if (m_nextStep < m_results.size()) {
+        m_results[m_nextStep] = ok ? "ok" : message;
+    }
+    if (ok) {
+        m_nextStep++;
+    }
+    if (!ok || m_nextStep > m_runTo || m_nextStep >= m_steps.size()) {
+        m_runTo = -1;
+    }
+    emit playChanged();
+    if (m_runTo >= 0) {
+        QTimer::singleShot(0, this, &StepRecorder::runNext);
+    }
 }
 
 // All visible items at the position, the top and inner ones first.

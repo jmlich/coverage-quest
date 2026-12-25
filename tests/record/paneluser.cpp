@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Uses the window of the recorder on the QML file given as argument, as a person would, with QTest events: a click
-// in the app, a wait for a picked item, a shot, a typed step, then insert, edit, move and remove, a second steps file,
-// and a click while paused. Saves the recorder window to panel.png in the current folder, where the steps files are.
+// in the app, a wait for a picked item, a shot, a typed step, then insert, edit, move and remove, a replay with a
+// failed step that is fixed, a second steps file, and a click while paused. Saves the recorder window to panel.png in the current folder, where the steps files are.
 #include <QFile>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
@@ -48,6 +48,20 @@ static void typeText(QQuickWindow* window, const QString& text)
     }
     QTest::keyClick(window, Qt::Key_Return);
     QTest::qWait(100);
+}
+
+// The result of the step in the replay once it ran: "ok" or the failure; empty after 5 s.
+static QString waitForResult(QQuickWindow* panel, int index)
+{
+    for (int i = 0; i < 100; i++) {
+        QQuickItem* item = findItem(panel->contentItem(), QString("result %1").arg(index));
+        const QString result = item ? item->property("result").toString() : QString();
+        if (!result.isEmpty() && result != "running") {
+            return result;
+        }
+        QTest::qWait(50);
+    }
+    return QString();
 }
 
 int main(int argc, char* argv[])
@@ -112,6 +126,43 @@ int main(int argc, char* argv[])
     }
     typeText(panel, "wait 10");
     if (!clickItem(panel, "up 2") || !clickItem(panel, "remove 4")) {
+        return 1;
+    }
+
+    // replay from step 2 to the end
+    if (!clickItem(panel, "number 1") || !clickItem(panel, "runAllButton")) {
+        return 1;
+    }
+    for (int index = 1; index <= 4; index++) {
+        const QString result = waitForResult(panel, index);
+        if (result != "ok") {
+            qCritical("replay: step %d gave %s", index + 1, qPrintable(result));
+            return 1;
+        }
+    }
+    // a step that fails stays the next one; fixed in its field, it passes
+    if (!clickItem(panel, "newStep")) {
+        return 1;
+    }
+    typeText(panel, "expect root.count === 6");
+    if (!clickItem(panel, "number 5") || !clickItem(panel, "stepButton")) {
+        return 1;
+    }
+    const QString failure = waitForResult(panel, 5);
+    if (!failure.contains("root.count === 6 is false") || !findItem(panel->contentItem(), "failure")) {
+        qCritical("replay: the failing step gave %s", qPrintable(failure));
+        return 1;
+    }
+    panel->grabWindow().save("panel-failed.png");
+    if (!clickItem(panel, "step 5")) {
+        return 1;
+    }
+    panel->requestActivate();
+    QTest::qWait(50);
+    QTest::keyClick(panel, Qt::Key_A, Qt::ControlModifier);
+    typeText(panel, "expect root.count === 5");
+    if (!clickItem(panel, "stepButton") || waitForResult(panel, 5) != "ok") {
+        qCritical("replay: the fixed step failed");
         return 1;
     }
 

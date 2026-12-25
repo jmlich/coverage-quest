@@ -13,6 +13,7 @@
 #include <QTimer>
 
 class QKeyEvent;
+class TestSteps;
 class QTouchEvent;
 class QWheelEvent;
 class QQuickItem;
@@ -43,6 +44,11 @@ class StepRecorder : public QObject {
     Q_PROPERTY(QString picking READ picking NOTIFY pickingChanged)
     // The steps that the panel offers for the picked item
     Q_PROPERTY(QStringList choices READ choices NOTIFY choicesChanged)
+    // The replay: the index of the next step, the result of each step ("ok", the failure, or empty when not run),
+    // and whether a step runs now. New steps go in before the next step: they happened there.
+    Q_PROPERTY(int nextStep READ nextStep NOTIFY playChanged)
+    Q_PROPERTY(QStringList results READ results NOTIFY playChanged)
+    Q_PROPERTY(bool playing READ playing NOTIFY playChanged)
 public:
     StepRecorder(QQuickWindow* window, const QString& stepsFile);
     ~StepRecorder() override;
@@ -57,6 +63,9 @@ public:
     QStringList files() const;
     QString picking() const { return m_picking; }
     QStringList choices() const { return m_choices; }
+    int nextStep() const { return m_nextStep; }
+    QStringList results() const { return m_results; }
+    bool playing() const { return m_playing; }
 
     // The panel changes the steps by their index.
     // A file in the folder by its name; a missing one is made, with the size of the app window.
@@ -71,6 +80,11 @@ public:
     Q_INVOKABLE void startPick(const QString& command);
     Q_INVOKABLE void cancelPick();
     Q_INVOKABLE void choose(int index);
+    // Runs the next step; runs the steps up to index, stopping at a failure; stops after the step that runs now.
+    Q_INVOKABLE void runNext();
+    Q_INVOKABLE void runTo(int index);
+    Q_INVOKABLE void stop();
+    Q_INVOKABLE void setNextStep(int index);
 
 signals:
     void stepsChanged();
@@ -79,12 +93,14 @@ signals:
     void pausedChanged();
     void pickingChanged();
     void choicesChanged();
+    void playChanged();
 
 private:
     void showPanel();
     void pick(QQuickWindow* window, const QPointF& position);
     QStringList conditions(QObject* object, const QString& name);
     void addStep(const QString& step);
+    void stepDone(bool ok, const QString& message);
     bool save();
     void mousePress(QQuickWindow* window, const QPointF& position);
     void mouseRelease(const QPointF& position);
@@ -103,6 +119,12 @@ private:
     bool m_paused = false;
     QString m_picking;
     QStringList m_choices;
+    TestSteps* m_player = nullptr;
+    int m_nextStep = 0;
+    QStringList m_results;
+    bool m_playing = false;
+    // the last step of runTo(), or -1
+    int m_runTo = -1;
     // The press that picked an item: its move and release events do not reach the app either.
     bool m_pickPressed = false;
     // since the last step

@@ -137,6 +137,13 @@ Next to the app, the recorder opens its own window. Each change there is saved t
   add it.
 - **Shot:** adds `shot 01`, `shot 02`, and so on.
 - **Pause:** what you do in the app is not recorded until **Record**, for example to get the app ready.
+- **Replay:** **Step** runs the next step, marked with an arrow; click a step number to make it the next one. **Run**
+  in a row runs the steps up to that row, **Run all** to the end, **Stop** stops after the step that runs now. A dot
+  shows the result: green passed, red failed. A failed step stays the next one, with its message under the list: fix
+  it in its field and run it again. Nothing is recorded during a replay.
+
+New steps, recorded or added, go in before the next step, so you can replay to a place and record from there. A new
+file starts with all its steps done; a file that is there starts at its first step, with the app as it is now.
 
 The window speaks the language of the user if `src/i18n` has it; English and Czech so far.
 

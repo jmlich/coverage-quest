@@ -4,3 +4,4 @@ click addButton
 wait 10
 waitfor __steps.item("addButton").text === "Add"
 js root.count = 5
+expect root.count === 5
