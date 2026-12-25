@@ -2,6 +2,27 @@
 
 Short log for the maintainers and for the next work session. Newest first.
 
+## 2026-12-25
+
+- Record mode: `--record FILE` writes clicks, holds, drags, keys, wheel turns and pinches as steps. A recorder window
+  next to the app lists the steps files of the folder, shows the steps in an editable list, adds `waitfor` and
+  `expect` from a picked item, and replays step by step or to the end; a failed step is fixed in place.
+- New steps: `wheel`, `pinch`, `run` (bash in the folder of the steps file, without coverage-quest in its environment).
+  JUnit results: `--junit FILE`.
+- Hits: `Qt.createQmlObject` code is left out; WorkerScript code is collected.
+- Own checks: ASan/UBSan (`COVERAGE_QUEST_SANITIZE`), Valgrind (`COVERAGE_QUEST_VALGRIND`, `ctest -L valgrind`) and an
+  own coverage report (`COVERAGE_QUEST_COVERAGE`, 93 %). GitHub CI runs all of them, with a JUnit job summary;
+  failed tests are error annotations, because job logs need admin rights.
+- i18n of the recorder window (Czech). The translator is installed in record mode only: a later language change
+  re-evaluates the qsTr of the app and changes its coverage.
+- mvc-demo: branch `coverage-quest` with the option `MVC_DEMO_QML_COVERAGE` and a UI steps test (93 % QML).
+- Found: a pinch needs touch events through `QWindowSystemInterface`, one move per frame, and a first move past the
+  drag threshold, or `PinchHandler` gets a wrong scale.
+- Found: the `run` command got `LD_PRELOAD`; under ASan, ASan caught the crash of the command.
+- Found: with gcc 13 (GitHub runner) ASan crashes in a preloaded program built without it, as cmake.
+- Found: the Qt 6.10 use-after-free in `QV4::Function` has more stack frames in the Qt of install-qt-action.
+- Decided: no GitHub Code Quality coverage; it needs a repository owned by an organization.
+
 ## 2026-12-24 (implementation)
 
 - `coverage-quest` (wrapper, `LD_PRELOAD`), `libcoverage-quest.so` (debug connector, line collector, steps runner)

@@ -59,4 +59,4 @@ Everything that was asked for and is not done yet. Not in order of priority.
 ## Documentation
 
 - [x] User documentation, readable without knowing the internals (README.md, doc/steps.md).
-- [ ] Keep PROGRESS.md up to date.
+- [ ] Keep PROGRESS.md up to date (last: 2026-12-25).
