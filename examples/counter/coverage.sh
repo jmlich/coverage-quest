@@ -15,7 +15,8 @@ find "$BUILD_DIR" -name '*.gcda' -delete
 rm -rf "$BUILD_DIR/qml-hits"
 
 # The tests write their QML hits to BUILD_DIR/qml-hits; the qml-coverage target writes BUILD_DIR/qml.xml.
-ctest --test-dir "$BUILD_DIR" --output-on-failure
+# The JUnit results go to BUILD_DIR/ctest-junit.xml.
+ctest --test-dir "$BUILD_DIR" --output-on-failure --output-junit ctest-junit.xml
 cmake --build "$BUILD_DIR" --target qml-coverage
 
 # gcovr runs gcov only when it gets no tracefile, so the C++ part is a step of its own.

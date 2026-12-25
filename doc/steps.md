@@ -77,7 +77,8 @@ if(coverage-quest_FOUND)
     add_test(NAME ui_counter
         COMMAND coverage-quest::coverage-quest --hits ${COVERAGE_QUEST_HITS_DIR}
             --steps ${CMAKE_CURRENT_SOURCE_DIR}/steps/counter.steps
-            --shots ${CMAKE_CURRENT_BINARY_DIR}/screenshots $<TARGET_FILE:counter>)
+            --shots ${CMAKE_CURRENT_BINARY_DIR}/screenshots
+            --junit ${CMAKE_CURRENT_BINARY_DIR}/junit/ui_counter.xml $<TARGET_FILE:counter>)
     set_tests_properties(ui_counter PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         PASS_REGULAR_EXPRESSION "test steps: PASS")
 endif()

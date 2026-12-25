@@ -24,11 +24,12 @@ if(coverage-quest_FOUND)
     # cmake --build BUILD --target qml-coverage writes BUILD/qml.xml after ctest.
     coverage_quest_add_report(qml-coverage ${PROJECT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/qml.xml)
 
-    # UI scenario: the app runs the steps of steps/counter.steps and saves screenshots.
+    # UI scenario: the app runs the steps of steps/counter.steps, saves screenshots and the JUnit result.
     add_test(NAME ui_counter
         COMMAND coverage-quest::coverage-quest --hits ${COVERAGE_QUEST_HITS_DIR}
             --steps ${CMAKE_CURRENT_SOURCE_DIR}/steps/counter.steps
-            --shots ${CMAKE_CURRENT_BINARY_DIR}/screenshots $<TARGET_FILE:counter>)
+            --shots ${CMAKE_CURRENT_BINARY_DIR}/screenshots
+            --junit ${CMAKE_CURRENT_BINARY_DIR}/junit/ui_counter.xml $<TARGET_FILE:counter>)
     set_tests_properties(ui_counter PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         TIMEOUT 60
