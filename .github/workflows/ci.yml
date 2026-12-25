@@ -180,3 +180,86 @@ jobs:
             build-asan/ctest-junit.xml
             build-asan/tests/junit/
           if-no-files-found: ignore
+
+  # The tests of coverage-quest itself with the library, the report tool and the test apps built with ASan and UBSan.
+  test-asan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          aqtversion: '==3.3.*'
+          cache: true
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build xvfb libxcb-cursor0
+          pipx install gcovr==${GCOVR_VERSION}
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DCOVERAGE_QUEST_SANITIZE=ON
+          cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --output-junit ctest-junit.xml
+
+      - name: Test summary
+        if: always()
+        run: python3 .github/scripts/junit-summary.py --title "Tests with ASan and UBSan" build/ctest-junit.xml
+
+      - name: Upload the test results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-asan-junit
+          path: build/ctest-junit.xml
+          if-no-files-found: ignore
+
+  # The library, the steps runner, the recorder and the report tool under Valgrind memcheck.
+  test-valgrind:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          aqtversion: '==3.3.*'
+          cache: true
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build valgrind libxcb-cursor0
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DCOVERAGE_QUEST_VALGRIND=ON
+          cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure -L valgrind -j4 --output-junit ctest-junit.xml
+
+      - name: Test summary
+        if: always()
+        run: python3 .github/scripts/junit-summary.py --title "Tests under Valgrind" build/ctest-junit.xml
+
+      - name: Upload the test results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-valgrind-junit
+          path: build/ctest-junit.xml
+          if-no-files-found: ignore
