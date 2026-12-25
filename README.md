@@ -126,6 +126,10 @@ The tests of coverage-quest itself check it in the same ways:
 - `-DCOVERAGE_QUEST_VALGRIND=ON` adds tests that run the library, the steps, the recorder and the report tool under
   Valgrind memcheck: `ctest -L valgrind`. Errors of Qt are in
   [tests/valgrind/valgrind.supp](tests/valgrind/valgrind.supp).
+- `-DCOVERAGE_QUEST_COVERAGE=ON` builds the library, the steps and the report tool with gcov, and the tests keep the
+  lines of the recorder window (`COVERAGE_QUEST_SELF=1`). After `ctest`,
+  `cmake --build build --target coverage-report` writes one report of the C++ of `src/` and `src/RecorderPanel.qml`:
+  `build/self-coverage/coverage.html`. Delete the `.gcda` files to start from zero.
 
 ## UI test steps and screenshots
 

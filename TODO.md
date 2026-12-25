@@ -49,7 +49,9 @@ Everything that was asked for and is not done yet. Not in order of priority.
 - [ ] Check the test-asan and test-valgrind jobs on GitHub.
 - [x] i18n of the recorder window (qsTr, src/i18n, Czech).
 - [ ] i18n of the messages of the runner and the report, if testers need it; their logs are parsed by CI now.
-- [ ] A coverage report of coverage-quest itself (C++ by gcov, the QML of the recorder window), also in GitHub CI.
+- [x] A coverage report of coverage-quest itself (C++ by gcov, the QML of the recorder window):
+      `-DCOVERAGE_QUEST_COVERAGE=ON`, the `coverage-report` target.
+- [ ] Check the self-coverage job on GitHub (job summary, the HTML artifact).
 
 ## Documentation
 
