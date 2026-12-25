@@ -1,0 +1,2 @@
+# Command output with a control character (a terminal colour): XML 1.0 has no such character, so it is left out.
+run printf '\033[31mred\n'

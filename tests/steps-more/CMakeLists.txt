@@ -135,6 +135,23 @@ add_junit_check(more-junit-quit-early 1 ${CMAKE_CURRENT_SOURCE_DIR}/quit-early.s
     "<failure message=\"step [23]: [^\"]*: the app quit before the last step\"/>")
 add_junit_check(more-junit-missing-file 1 ${CMAKE_CURRENT_SOURCE_DIR}/no-such.steps
     "<testcase name=\"no-such\"[^>]*>[^<]*<failure message=\"cannot open [^\"]*/no-such.steps\"/>")
+add_junit_check(more-junit-control 0 ${CMAKE_CURRENT_SOURCE_DIR}/junit-control.steps
+    "<system-out>[^<]*\n  \\[31mred\n")
+# The summary of the GitHub CI reads these files; Python fails on a file that is not well-formed XML.
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+    set(JUNIT_DIR ${CMAKE_CURRENT_BINARY_DIR}/junit)
+    string(CONCAT JUNIT_SUMMARY
+        "\\| more-junit-pass.xml \\| coverage-quest steps \\| 1 \\| 1 \\| 0 \\| 0 \\| [0-9.]+ \\|.*"
+        "#### Failed tests.*\\| plainapp / junit-escape \\| step 2: expect \"&lt.a &amp. 'b'&gt.")
+    add_test(NAME more-junit-summary
+        COMMAND ${CMAKE_COMMAND} -DEXIT=0 -DOUTPUT=${JUNIT_SUMMARY} -P ${CMAKE_CURRENT_SOURCE_DIR}/runcheck.cmake --
+            ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/.github/scripts/junit-summary.py
+            ${JUNIT_DIR}/more-junit-pass.xml ${JUNIT_DIR}/more-junit-escape.xml ${JUNIT_DIR}/more-junit-control.xml)
+    set_tests_properties(more-junit-summary PROPERTIES
+        DEPENDS "more-junit-pass;more-junit-escape;more-junit-control"
+        ENVIRONMENT "GITHUB_STEP_SUMMARY=")
+endif()
 
 # 5. Screenshots: not black, not empty, the size of the window
 add_test(NAME more-shots-not-empty

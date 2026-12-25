@@ -38,7 +38,19 @@ jobs:
           cmake --build build
 
       - name: Test
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure --output-junit ctest-junit.xml
+
+      - name: Test summary
+        if: always()
+        run: python3 .github/scripts/junit-summary.py --title "Tests of coverage-quest" build/ctest-junit.xml
+
+      - name: Upload the test results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-junit
+          path: build/ctest-junit.xml
+          if-no-files-found: ignore
 
   # The counter example: C++ coverage, its tests and UI steps under coverage-quest, one gcovr report.
   example-coverage:
@@ -72,6 +84,22 @@ jobs:
         env:
           CMAKE_GENERATOR: Ninja
         run: examples/counter/coverage.sh "$PWD/build-counter"
+
+      - name: Test summary
+        if: always()
+        run: |
+          python3 .github/scripts/junit-summary.py --title "Tests of examples/counter" \
+            build-counter/ctest-junit.xml build-counter/tests/junit/ui_counter.xml
+
+      - name: Upload the test results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: counter-junit
+          path: |
+            build-counter/ctest-junit.xml
+            build-counter/tests/junit/
+          if-no-files-found: ignore
 
       # coverage.sh writes the HTML report; the same data once more as text and Cobertura.
       - name: Text summary and Cobertura
@@ -135,4 +163,20 @@ jobs:
           cmake --build build-asan
 
       - name: Test
-        run: ctest --test-dir build-asan --output-on-failure
+        run: ctest --test-dir build-asan --output-on-failure --output-junit ctest-junit.xml
+
+      - name: Test summary
+        if: always()
+        run: |
+          python3 .github/scripts/junit-summary.py --title "Tests of examples/counter with ASan" \
+            build-asan/ctest-junit.xml build-asan/tests/junit/ui_counter.xml
+
+      - name: Upload the test results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: asan-junit
+          path: |
+            build-asan/ctest-junit.xml
+            build-asan/tests/junit/
+          if-no-files-found: ignore
