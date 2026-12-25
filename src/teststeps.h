@@ -48,6 +48,8 @@ public:
 
     Q_INVOKABLE QQuickItem* item(const QString& name);
     bool eventFilter(QObject* watched, QEvent* event) override;
+    // The first visible item below parent with this id or objectName, as click finds it
+    static QQuickItem* findVisibleItem(QQuickItem* parent, const QString& name);
 
 private:
     void start();
@@ -65,7 +67,6 @@ private:
     bool evaluate(const QString& expression, QVariant* value, QString* error);
     bool isTrue(const QVariant& value);
     QString valueText(const QVariant& value);
-    QQuickItem* findVisibleItem(QQuickItem* parent, const QString& name);
     void click(const QPointF& position);
     bool readNumbers(const QString& argument, int count, QList<int>* numbers);
     void sendMouse(QEvent::Type type, const QPointF& position, Qt::MouseButtons buttons);

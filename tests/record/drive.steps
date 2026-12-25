@@ -1,0 +1,15 @@
+# Plays the user while the recorder runs: each step makes the events that a person would make.
+click addButton
+click addButton
+tap 150 30
+wait 1200
+tap 95 80
+tap 35 80
+tap 140 80
+click nameField
+type Alice
+key Backspace
+type e
+key Return
+hold 260 130 1000
+drag 200 280 200 170

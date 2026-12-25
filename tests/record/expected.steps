@@ -1,0 +1,16 @@
+# Recorded by coverage-quest --record. Add expect lines, then replay it with --steps (doc/steps.md).
+size 400 300
+click addButton
+click addButton
+tap 150 30
+wait 1000
+tap 95 80
+click cell
+tap 140 80
+click nameField
+type Alice
+key Backspace
+type e
+key Return
+hold 260 130 1000
+drag 200 280 200 170

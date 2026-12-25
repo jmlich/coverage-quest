@@ -143,6 +143,7 @@ endif()
 
 add_subdirectory(steps)
 add_subdirectory(steps-more)
+add_subdirectory(record)
 add_subdirectory(robustness)
 
 # The preloaded library must export no class of its own (TestSteps, LineCollector...).

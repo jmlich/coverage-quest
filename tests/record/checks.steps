@@ -1,0 +1,9 @@
+
+# The checks after the recorded steps: the replay did what the recording did.
+expect root.count === 2
+expect root.tapped
+expect root.cell0 && root.cell1
+expect root.wideX === 10
+expect root.accepted === "Alice"
+expect root.held
+waitfor flick.contentY > 50

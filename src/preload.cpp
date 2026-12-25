@@ -8,6 +8,7 @@
 //
 // When COVERAGE_QUEST_STEPS names a steps file, the library also runs the steps on the first Qt Quick window that is
 // shown (doc/steps.md); the app then quits with exit code 0, or 1 when a step failed.
+// When COVERAGE_QUEST_RECORD names a file, the library writes the clicks and keys of the user there as steps.
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -26,6 +27,7 @@
 #include <QtQml/private/qv4engine_p.h>
 
 #include "linecollector.h"
+#include "steprecorder.h"
 #include "teststeps.h"
 
 class FileCollector;
@@ -131,7 +133,7 @@ public:
 
 Q_IMPORT_PLUGIN(CoverageQuestConnectorFactory)
 
-// Starts the steps runner when the first Qt Quick window is shown.
+// Starts the steps runner, the recorder or both when the first Qt Quick window is shown.
 class StepsStarter : public QObject {
     Q_OBJECT
 public:
@@ -142,8 +144,13 @@ public:
         QQuickWindow* window = qobject_cast<QQuickWindow*>(watched);
         if (event->type() == QEvent::Show && window != nullptr) {
             QCoreApplication::instance()->removeEventFilter(this);
-            new TestSteps(window, qEnvironmentVariable("COVERAGE_QUEST_STEPS"),
-                qEnvironmentVariable("COVERAGE_QUEST_SHOTS"), qEnvironmentVariable("COVERAGE_QUEST_SHOT_COMMAND"));
+            if (!qEnvironmentVariableIsEmpty("COVERAGE_QUEST_RECORD")) {
+                new StepRecorder(window, qEnvironmentVariable("COVERAGE_QUEST_RECORD"));
+            }
+            if (!qEnvironmentVariableIsEmpty("COVERAGE_QUEST_STEPS")) {
+                new TestSteps(window, qEnvironmentVariable("COVERAGE_QUEST_STEPS"),
+                    qEnvironmentVariable("COVERAGE_QUEST_SHOTS"), qEnvironmentVariable("COVERAGE_QUEST_SHOT_COMMAND"));
+            }
             deleteLater();
         }
         return false;
@@ -200,7 +207,8 @@ static void startConnector()
     std::atexit(writeAll);
     catchSignals();
 
-    if (!qEnvironmentVariableIsEmpty("COVERAGE_QUEST_STEPS")) {
+    if (!qEnvironmentVariableIsEmpty("COVERAGE_QUEST_STEPS")
+        || !qEnvironmentVariableIsEmpty("COVERAGE_QUEST_RECORD")) {
         QCoreApplication::instance()->installEventFilter(new StepsStarter(QCoreApplication::instance()));
     }
 
