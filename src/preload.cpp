@@ -14,6 +14,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJSEngine>
+#include <QMutex>
 #include <QQuickWindow>
 #include <QQmlDebuggingEnabler>
 #include <QRandomGenerator>
@@ -22,6 +23,7 @@
 #include <QtPlugin>
 #include <csignal>
 #include <cstdlib>
+#include <dlfcn.h>
 #include <unistd.h>
 #include <QtQml/private/qqmldebugconnector_p.h>
 #include <QtQml/private/qv4engine_p.h>
@@ -34,6 +36,8 @@ class FileCollector;
 // The collectors whose engine still exists. exit(), a return from main() with an engine that was never deleted and
 // SIGTERM do not delete the engine; writeAll() then writes their hits.
 static QList<FileCollector*> collectors;
+// Guards collectors: a WorkerScript engine starts and ends in its own thread.
+static QBasicMutex collectorsMutex;
 
 // A line collector that writes its hits when its engine deletes it. That is after the last QML code of the engine,
 // also after Component.onDestruction.
@@ -44,18 +48,23 @@ public:
         : LineCollector(engine)
         , m_outputFile(outputFile)
     {
+        QMutexLocker locker(&collectorsMutex);
         collectors.append(this);
     }
 
     ~FileCollector() override
     {
-        collectors.removeAll(this);
+        {
+            QMutexLocker locker(&collectorsMutex);
+            collectors.removeAll(this);
+        }
         write();
     }
 
     // Writes all hits so far; a later call writes the file again.
     void write()
     {
+        QMutexLocker locker(&mutex);
         // An engine that ran no QML, as after a failed load, leaves no empty file.
         if (hits.isEmpty()) {
             return;
@@ -77,6 +86,40 @@ private:
     QString m_outputFile;
 };
 
+// The name of the hits file of a new engine. The name is chosen when the engine starts: when the engine is deleted,
+// QCoreApplication may be gone.
+static QString hitsFile()
+{
+    static QAtomicInt engineCount;
+    QString dir = qEnvironmentVariable("COVERAGE_QUEST_DIR");
+    if (dir.isEmpty()) {
+        dir = QStringLiteral("coverage-quest-hits");
+    }
+    QDir().mkpath(dir);
+    const QString app = QFileInfo(QCoreApplication::applicationFilePath()).fileName();
+    // The random part keeps two runs apart that get the same PID, as in two containers.
+    return QStringLiteral("%1/%2-%3-%4-%5.hits")
+        .arg(QDir(dir).absolutePath(), app)
+        .arg(QCoreApplication::applicationPid())
+        .arg(engineCount.fetchAndAddRelaxed(1) + 1)
+        .arg(QRandomGenerator::system()->generate(), 8, 16, QLatin1Char('0'));
+}
+
+// The engine of a WorkerScript has no QJSEngine, so the connector never gets it. The worker thread calls
+// initQmlGlobalObject() on its new engine before it loads the script; this library replaces that function
+// (LD_PRELOAD), calls the one of Qt and sets a collector on the engine.
+extern "C" Q_DECL_EXPORT void _ZN3QV415ExecutionEngine19initQmlGlobalObjectEv(QV4::ExecutionEngine* engine)
+{
+    using Function = void (*)(QV4::ExecutionEngine*);
+    static const Function qtFunction = reinterpret_cast<Function>(
+        dlvsym(RTLD_NEXT, "_ZN3QV415ExecutionEngine19initQmlGlobalObjectEv", "Qt_6_PRIVATE_API"));
+    qtFunction(engine);
+    // A QML engine got its collector from the connector.
+    if (engine->jsEngine() == nullptr && engine->debugger() == nullptr) {
+        engine->setDebugger(new FileCollector(engine, hitsFile()));
+    }
+}
+
 class CoverageQuestConnector : public QQmlDebugConnector {
     Q_OBJECT
 public:
@@ -90,24 +133,8 @@ public:
     void addEngine(QJSEngine* engine) override
     {
         m_engines.append(engine);
-        m_engineCount++;
-
-        QString dir = qEnvironmentVariable("COVERAGE_QUEST_DIR");
-        if (dir.isEmpty()) {
-            dir = QStringLiteral("coverage-quest-hits");
-        }
-        QDir().mkpath(dir);
-        // The name is chosen now: when the engine is deleted, QCoreApplication may be gone.
-        const QString app = QFileInfo(QCoreApplication::applicationFilePath()).fileName();
-        // The random part keeps two runs apart that get the same PID, as in two containers.
-        const QString outputFile = QStringLiteral("%1/%2-%3-%4-%5.hits")
-                                       .arg(QDir(dir).absolutePath(), app)
-                                       .arg(QCoreApplication::applicationPid())
-                                       .arg(m_engineCount)
-                                       .arg(QRandomGenerator::system()->generate(), 8, 16, QLatin1Char('0'));
-
         QV4::ExecutionEngine* v4 = engine->handle();
-        v4->setDebugger(new FileCollector(v4, outputFile));
+        v4->setDebugger(new FileCollector(v4, hitsFile()));
     }
 
     // The engine still runs Component.onDestruction after this call; the collector writes its hits later.
@@ -115,7 +142,6 @@ public:
 
 private:
     QList<QJSEngine*> m_engines;
-    int m_engineCount = 0;
 };
 
 class CoverageQuestConnectorFactory : public QQmlDebugConnectorFactory {
@@ -159,6 +185,7 @@ public:
 
 static void writeAll()
 {
+    QMutexLocker locker(&collectorsMutex);
     for (FileCollector* collector : std::as_const(collectors)) {
         collector->write();
     }

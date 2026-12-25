@@ -4,6 +4,7 @@
 
 #include <QHash>
 #include <QMap>
+#include <QMutex>
 #include <QString>
 #include <QtQml/private/qv4debugging_p.h>
 
@@ -22,6 +23,8 @@ public:
 
     // file URL -> line -> count
     QHash<QString, QMap<int, quint64>> hits;
+    // Guards hits: the engine of a WorkerScript counts in its own thread while the main thread writes the hits.
+    QMutex mutex;
 
 private:
     void count();

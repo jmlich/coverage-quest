@@ -1,4 +1,5 @@
 import QtQuick
+import QtQml.WorkerScript
 
 // Typed functions and bindings: qmlcachegen compiles them to C++ in a QML module.
 Item {
@@ -23,9 +24,15 @@ Item {
         return a * 3 // miss
     }
 
+    // qmlcachegen compiles the worker JS too.
+    WorkerScript {
+        source: "worker.js"
+        onReadyChanged: sendMessage(2) // hit
+        onMessage: Qt.quit() // hit
+    }
+
     Component.onCompleted: {
         base = add(1, 2) // hit
         untyped(1) // hit
-        Qt.quit() // hit
     }
 }

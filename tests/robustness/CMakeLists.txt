@@ -33,6 +33,7 @@ set_tests_properties(run_robust_imports PROPERTIES
 
 set(ROBUST_CASES
     sigterm
+    worker_sigterm
     qt_exit
     two_engines
     unicode_paths

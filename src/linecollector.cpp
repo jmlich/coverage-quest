@@ -49,6 +49,7 @@ void LineCollector::count()
     }
     int line = frame->lineNumber();
     if (line > 0) {
+        QMutexLocker locker(&mutex);
         hits[frame->source()][line]++;
     }
 }

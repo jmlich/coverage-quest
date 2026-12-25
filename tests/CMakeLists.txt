@@ -60,6 +60,7 @@ qt_add_qml_module(moduleapp
     QML_FILES
         module/qml/Main.qml
         module/qml/Helper.qml
+        module/qml/worker.js
 )
 target_link_libraries(moduleapp PRIVATE Qt6::Gui Qt6::Qml Qt6::Quick)
 

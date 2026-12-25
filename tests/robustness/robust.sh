@@ -60,6 +60,17 @@ function case_sigterm() {
     ls "$WORK"/hits/*.hits > /dev/null 2>&1 || fail "no .hits file after SIGTERM"
 }
 
+# SIGTERM while a WorkerScript runs in its thread: the hits of the worker engine are written too.
+function case_worker_sigterm() {
+    local status=0
+    local line
+    "$COVERAGE_QUEST" --hits "$WORK/hits" timeout -s TERM 2 "$PLAINAPP" "$QML/worker/Worker.qml" || status=$?
+    [ $status -eq 124 ] || fail "exit code $status, expected 124 from timeout"
+    report --root "$QML/worker" --hits "$WORK/hits" -o "$WORK/report.xml" || fail "report failed"
+    line=$(line_of "$QML/worker/worker.js" "sendMessage(n + 1)")
+    [ "$(line_hits "$WORK/report.xml" worker.js "$line")" -gt 0 ] 2> /dev/null || fail "no hits in worker.js"
+}
+
 # Qt.exit(3) from QML: the exit code goes through and the hits are written.
 function case_qt_exit() {
     local status=0
