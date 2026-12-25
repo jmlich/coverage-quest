@@ -6,4 +6,6 @@ run echo err-line >&2
 run echo piped | tr a-z A-Z
 run ./run-script.sh
 run test "$QT_QPA_PLATFORM" = offscreen
+# without coverage-quest: no preloaded library, no steps
+run [[ "$LD_PRELOAD" != *libcoverage-quest* && -z "$COVERAGE_QUEST_STEPS" ]]
 expect root.clicks === 0

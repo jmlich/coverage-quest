@@ -19,13 +19,14 @@
 #include <QQmlExpression>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QRegularExpression>
 #include <QStyleHints>
 #include <QTimer>
 #include <QTouchEvent>
 #include <QWheelEvent>
 #include <QXmlStreamWriter>
-#include <qpa/qwindowsysteminterface.h>
 #include <QtQml/private/qqmlcontextdata_p.h>
+#include <qpa/qwindowsysteminterface.h>
 
 static const int pollInterval = 50;
 static const int defaultTimeout = 5000;
@@ -760,6 +761,30 @@ void TestSteps::pinch(const QPointF& center, double scale, int event)
 
 // Runs command with bash in the folder of the steps file, so that "run ./prepare.sh" finds a script next to it. The
 // event loop goes on, so the app keeps drawing. The step is done when the command exits with 0.
+// The environment of the app without coverage-quest: else the library goes into bash and every program that the
+// command starts, and a Qt program there would run the steps too.
+static QProcessEnvironment commandEnvironment()
+{
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    for (const char* name : { "COVERAGE_QUEST_STEPS", "COVERAGE_QUEST_RECORD", "COVERAGE_QUEST_SHOTS",
+             "COVERAGE_QUEST_SHOT_COMMAND", "COVERAGE_QUEST_JUNIT" }) {
+        environment.remove(name);
+    }
+    QStringList preload;
+    const QStringList libraries = environment.value("LD_PRELOAD").split(QRegularExpression("[: ]"), Qt::SkipEmptyParts);
+    for (const QString& library : libraries) {
+        if (QFileInfo(library).fileName() != "libcoverage-quest.so") {
+            preload.append(library);
+        }
+    }
+    if (preload.isEmpty()) {
+        environment.remove("LD_PRELOAD");
+    } else {
+        environment.insert("LD_PRELOAD", preload.join(QLatin1Char(':')));
+    }
+    return environment;
+}
+
 void TestSteps::runCommand(const QString& command)
 {
     if (command.isEmpty()) {
@@ -769,6 +794,7 @@ void TestSteps::runCommand(const QString& command)
     m_commandErrors.clear();
     QProcess* process = new QProcess(this);
     process->setWorkingDirectory(QFileInfo(m_stepsFile).absolutePath());
+    process->setProcessEnvironment(commandEnvironment());
     connect(process, &QProcess::readyReadStandardOutput, this, [this, process]() {
         printCommandOutput(process, QProcess::StandardOutput, false);
     });
