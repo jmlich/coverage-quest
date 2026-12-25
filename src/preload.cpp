@@ -75,9 +75,11 @@ public:
             return;
         }
         QTextStream out(&file);
+        const bool keepOwn = qEnvironmentVariableIsSet("COVERAGE_QUEST_SELF");
         for (auto it = hits.cbegin(); it != hits.cend(); ++it) {
-            // The window of the recorder (--record)
-            if (it.key().startsWith(QLatin1String("qrc:/coverage-quest/"))) {
+            // The window of the recorder (--record); COVERAGE_QUEST_SELF keeps it, for the report of coverage-quest
+            // itself.
+            if (!keepOwn && it.key().startsWith(QLatin1String("qrc:/coverage-quest/"))) {
                 continue;
             }
             for (auto line = it.value().cbegin(); line != it.value().cend(); ++line) {

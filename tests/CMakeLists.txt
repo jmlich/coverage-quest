@@ -173,3 +173,10 @@ if(COVERAGE_QUEST_SANITIZE)
         "set(ENV{UBSAN_OPTIONS} \"print_stacktrace=1:halt_on_error=1\")\n")
     set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES ${SANITIZE_ENV})
 endif()
+
+# With -DCOVERAGE_QUEST_COVERAGE=ON, the hits files keep the lines of the recorder window for the own report.
+if(COVERAGE_QUEST_COVERAGE)
+    set(SELF_ENV ${CMAKE_CURRENT_BINARY_DIR}/self-coverage-env.cmake)
+    file(WRITE ${SELF_ENV} "set(ENV{COVERAGE_QUEST_SELF} 1)\n")
+    set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES ${SELF_ENV})
+endif()
