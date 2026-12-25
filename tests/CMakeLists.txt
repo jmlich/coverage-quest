@@ -46,6 +46,8 @@ qt_add_resources(plainapp "features"
     BASE features
     FILES
         features/basic/main.qml
+        features/create-qml-object/main.qml
+        features/create-qml-object/Other.qml
         features/imports/main.qml
         features/imports/module.mjs
         features/imports/shared.js
@@ -81,6 +83,8 @@ endfunction()
 add_coverage_test(qrc_basic ${CMAKE_CURRENT_SOURCE_DIR}/features/basic $<TARGET_FILE:plainapp> qrc:/basic/main.qml)
 add_coverage_test(qrc_imports ${CMAKE_CURRENT_SOURCE_DIR}/features/imports $<TARGET_FILE:plainapp>
     qrc:/imports/main.qml)
+add_coverage_test(qrc_create_qml_object ${CMAKE_CURRENT_SOURCE_DIR}/features/create-qml-object
+    $<TARGET_FILE:plainapp> qrc:/create-qml-object/main.qml)
 add_coverage_test(module ${CMAKE_CURRENT_SOURCE_DIR}/module $<TARGET_FILE:moduleapp>)
 
 # C++ types in QML: QML_ELEMENT, qmlRegisterType(), Q_INVOKABLE, signals, a context property, setInitialProperties().

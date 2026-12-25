@@ -2,6 +2,8 @@
 #include "linecollector.h"
 
 #include <QtQml/private/qv4engine_p.h>
+#include <QtQml/private/qv4executablecompilationunit_p.h>
+#include <QtQml/private/qv4function_p.h>
 #include <QtQml/private/qv4stackframe_p.h>
 
 LineCollector::LineCollector(QV4::ExecutionEngine* engine)
@@ -38,6 +40,11 @@ void LineCollector::count()
 {
     QV4::CppStackFrame* frame = m_engine->currentStackFrame;
     if (frame == nullptr) {
+        return;
+    }
+    // Code compiled from a string (Qt.createQmlObject(), eval()) has no source time stamp. Its URL is made up or names
+    // another file, and its lines are not the lines of that file.
+    if (frame->v4Function->executableCompilationUnit()->unitData()->sourceTimeStamp == 0) {
         return;
     }
     int line = frame->lineNumber();
