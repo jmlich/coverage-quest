@@ -175,6 +175,7 @@ the line is its argument.
 | `type TEXT` | Sends the key presses of TEXT to the item with the active focus. |
 | `key NAME` | Sends one key: `Return`, `Backspace`, `Escape`, `Left`, `Right`, `Up` or `Down`. |
 | `shot NAME` | Saves the window to `NAME.png` in the screenshot folder. |
+| `run COMMAND` | Runs COMMAND with `/bin/bash -c` in the folder of the steps file. Fails when it does not end with exit code 0 within 60 s. |
 
 The counter steps use `size`, `waitfor`, `click`, `expect` and `shot`. More examples:
 
@@ -196,6 +197,12 @@ The window gets its new size a moment after `size`. Wait for it before you use c
 `waitfor __window.width === 320`.
 
 `type` and `key` fail when no item has the active focus. Click a text field first to give it the focus.
+
+`run` puts the system into a known state, for example with a script next to the steps file: `run ./prepare.sh`.
+The command starts in the folder of the steps file, so such a path works wherever the test runs. It gets the
+environment of the app. The app keeps running and drawing while the command runs. The lines that the command writes
+to stdout and stderr are shown under the step. When the command fails, the message gives the exit code and the last
+lines of its stderr. After 60 s the step fails and bash is killed; a program that bash started may go on.
 
 ## Expressions
 
