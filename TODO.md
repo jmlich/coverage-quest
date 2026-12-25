@@ -30,6 +30,7 @@ Everything that was asked for and is not done yet. Not in order of priority.
 
 - [x] Valgrind and ASan with coverage-quest from the console (README; valgrind_basic test).
 - [ ] C++ coverage, Valgrind and ASan in GitHub CI.
+- [ ] GitHub CI that checks that coverage-quest works; one job gives the coverage report of the example.
 - [x] QML unit tests; `tst_*` files reach 100 % line coverage (examples/counter).
 - [x] Scenario files like the harbour-amazfish steps files, with element selectors (Q16: objectName first, more kinds later); screenshots from the console first (done), then in GitHub CI (Q9, todo). GitLab (artifacts and JUnit
       attachments) later.
