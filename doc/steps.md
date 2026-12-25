@@ -134,6 +134,8 @@ Next to the app, the recorder opens its own window. Each change there is saved t
 - **Shot:** adds `shot 01`, `shot 02`, and so on.
 - **Pause:** what you do in the app is not recorded until **Record**, for example to get the app ready.
 
+The window speaks the language of the user if `src/i18n` has it; English and Czech so far.
+
 A recording checks only what you add with **Wait for** and **Expect**. Replay the file with `--steps`.
 
 `click NAME` clicks the middle of the item, so the recorder writes it only when that hits the same place:

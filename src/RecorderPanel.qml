@@ -23,7 +23,7 @@ ApplicationWindow {
     }
 
     objectName: "coverage-quest recorder"
-    title: "coverage-quest recorder"
+    title: qsTr("coverage-quest recorder")
     width: 720
     height: 560
     visible: true
@@ -34,22 +34,22 @@ ApplicationWindow {
 
             ToolButton {
                 objectName: "pauseButton"
-                text: recorder.paused ? "Record" : "Pause"
+                text: recorder.paused ? qsTr("Record") : qsTr("Pause")
                 onClicked: recorder.paused = !recorder.paused
             }
             ToolButton {
                 objectName: "waitForButton"
-                text: "Wait for"
+                text: qsTr("Wait for")
                 onClicked: recorder.startPick("waitfor")
             }
             ToolButton {
                 objectName: "expectButton"
-                text: "Expect"
+                text: qsTr("Expect")
                 onClicked: recorder.startPick("expect")
             }
             ToolButton {
                 objectName: "shotButton"
-                text: "Shot"
+                text: qsTr("Shot")
                 onClicked: recorder.addShot()
             }
             Item {
@@ -95,12 +95,12 @@ ApplicationWindow {
 
                     objectName: "newFileName"
                     Layout.fillWidth: true
-                    placeholderText: "new file"
+                    placeholderText: qsTr("new file")
                     onAccepted: panel.newFile()
                 }
                 Button {
                     objectName: "newFileButton"
-                    text: "New"
+                    text: qsTr("New")
                     onClicked: panel.newFile()
                 }
             }
@@ -115,12 +115,12 @@ ApplicationWindow {
                 wrapMode: Text.Wrap
                 text: {
                     if (recorder.picking !== "")
-                        return "Click an item in the app for " + recorder.picking + "."
+                        return qsTr("Click an item in the app for %1.").arg(recorder.picking)
                     if (recorder.choices.length > 0)
-                        return "Choose the condition:"
+                        return qsTr("Choose the condition:")
                     if (recorder.paused)
-                        return "Paused: what you do in the app is not recorded."
-                    return "Recording to " + recorder.file
+                        return qsTr("Paused: what you do in the app is not recorded.")
+                    return qsTr("Recording to %1").arg(recorder.file)
                 }
             }
 
@@ -148,7 +148,7 @@ ApplicationWindow {
             Button {
                 objectName: "cancelButton"
                 visible: recorder.picking !== "" || recorder.choices.length > 0
-                text: "Cancel"
+                text: qsTr("Cancel")
                 onClicked: recorder.cancelPick()
             }
 
@@ -179,6 +179,8 @@ ApplicationWindow {
                         objectName: "step " + row.index
                         Layout.fillWidth: true
                         text: row.modelData
+                        // the start of a long step, not its end
+                        Component.onCompleted: cursorPosition = 0
                         onEditingFinished: {
                             if (text !== row.modelData)
                                 recorder.setStep(row.index, text)
@@ -186,7 +188,7 @@ ApplicationWindow {
                     }
                     ToolButton {
                         objectName: "up " + row.index
-                        text: "Up"
+                        text: qsTr("Up")
                         enabled: row.index > 0
                         onClicked: recorder.moveStep(row.index, row.index - 1)
                     }
@@ -211,12 +213,12 @@ ApplicationWindow {
 
                     objectName: "newStep"
                     Layout.fillWidth: true
-                    placeholderText: "a step, for example: waitfor stack.depth === 2"
+                    placeholderText: qsTr("a step, for example: waitfor stack.depth === 2")
                     onAccepted: panel.addNewStep()
                 }
                 Button {
                     objectName: "addStepButton"
-                    text: "Add"
+                    text: qsTr("Add")
                     onClicked: panel.addNewStep()
                 }
             }

@@ -6,6 +6,11 @@ add_library(teststeps STATIC steprecorder.cpp steprecorder.h teststeps.cpp tests
 target_include_directories(teststeps PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 # The window of the recorder; its hits are left out of the hits files.
 qt_add_resources(teststeps "recorder-panel" PREFIX "/coverage-quest" FILES RecorderPanel.qml)
+# Its translations; the target update_translations runs lupdate.
+find_package(Qt6 6.10 REQUIRED COMPONENTS LinguistTools)
+qt_add_translations(teststeps TS_FILES i18n/coverage-quest_cs.ts SOURCES RecorderPanel.qml
+    RESOURCE_PREFIX /coverage-quest/i18n
+    LUPDATE_OPTIONS -no-obsolete)
 target_link_libraries(teststeps PUBLIC Qt6::Quick PRIVATE Qt6::GuiPrivate Qt6::QmlPrivate)
 set_target_properties(teststeps PROPERTIES
     POSITION_INDEPENDENT_CODE ON

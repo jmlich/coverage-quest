@@ -238,6 +238,9 @@ static void startConnector()
     std::atexit(writeAll);
     catchSignals();
 
+    if (!qEnvironmentVariableIsEmpty("COVERAGE_QUEST_RECORD")) {
+        StepRecorder::installTranslator();
+    }
     if (!qEnvironmentVariableIsEmpty("COVERAGE_QUEST_STEPS")
         || !qEnvironmentVariableIsEmpty("COVERAGE_QUEST_RECORD")) {
         QCoreApplication::instance()->installEventFilter(new StepsStarter(QCoreApplication::instance()));

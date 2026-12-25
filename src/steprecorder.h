@@ -46,6 +46,9 @@ class StepRecorder : public QObject {
 public:
     StepRecorder(QQuickWindow* window, const QString& stepsFile);
     ~StepRecorder() override;
+    // The translation of the window for the language of the user. Installed when the app starts: a translator
+    // installed later makes the app evaluate its qsTr() bindings again, which changes its coverage.
+    static void installTranslator();
 
     bool eventFilter(QObject* watched, QEvent* event) override;
 

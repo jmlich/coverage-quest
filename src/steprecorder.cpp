@@ -13,6 +13,7 @@
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QLineF>
+#include <QLocale>
 #include <QMetaProperty>
 #include <QMouseEvent>
 #include <QQmlComponent>
@@ -23,6 +24,7 @@
 #include <QStyleHints>
 #include <QTextStream>
 #include <QTouchEvent>
+#include <QTranslator>
 #include <QWheelEvent>
 
 // A longer pause becomes a wait step; the steps wait no longer than this either.
@@ -71,6 +73,16 @@ void StepRecorder::showPanel()
     static_cast<QObject*>(m_panel)->setParent(this);
     if (m_appWindow) {
         m_panel->setPosition(m_appWindow->x() + m_appWindow->width() + 20, m_appWindow->y());
+    }
+}
+
+void StepRecorder::installTranslator()
+{
+    QTranslator* translator = new QTranslator(QCoreApplication::instance());
+    if (translator->load(QLocale(), "coverage-quest", "_", ":/coverage-quest/i18n")) {
+        QCoreApplication::installTranslator(translator);
+    } else {
+        delete translator;
     }
 }
 
