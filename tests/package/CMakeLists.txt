@@ -11,8 +11,10 @@ add_test(NAME basic COMMAND ${PLAINAPP} ${QML_DIR}/main.qml)
 set_tests_properties(basic PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 coverage_quest_wrap_tests(basic)
 
-# The imported command works in add_test.
+# The imported command works in add_test. The app is PLAINAPP: in a sanitizer build ASan cannot start in a program
+# without it, as cmake.
 add_test(NAME wrapper COMMAND coverage-quest::coverage-quest --hits ${CMAKE_BINARY_DIR}/wrapper-hits
-    ${CMAKE_COMMAND} -E true)
+    ${PLAINAPP} ${QML_DIR}/main.qml)
+set_tests_properties(wrapper PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 coverage_quest_add_report(qml-report ${QML_DIR} ${CMAKE_BINARY_DIR}/qml.xml)
