@@ -1,0 +1,14 @@
+# Zoom by pinch and by wheel.
+pinch 100 100 2
+waitfor handlerRect.scale > 1.5
+pinch 100 100 0.5
+waitfor handlerRect.scale < 1.2
+pinch 300 100 2.5
+waitfor root.areaScale > 2
+wheel 100 300 240 ctrl
+expect root.wheelZoom > 1.5
+# no Ctrl: the WheelHandler takes only Ctrl+wheel
+wheel 100 300 120
+expect root.wheelZoom > 1.5 && root.wheelZoom < 1.6
+wheel 300 300 -360
+waitfor flick.contentY > 50

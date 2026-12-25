@@ -151,6 +151,8 @@ the line is its argument.
 | `tap X Y` | Clicks at window coordinates. |
 | `hold X Y [MS]` | Presses at window coordinates and releases after MS milliseconds (default 1500): press and hold. |
 | `drag X1 Y1 X2 Y2` | Presses at X1 Y1, moves to X2 Y2 in ten steps, releases: a swipe or a slow scroll. |
+| `wheel X Y DELTA [ctrl]` | Turns the mouse wheel at window coordinates: 120 is one notch, a positive DELTA turns it away from you. `ctrl` holds Ctrl, as for zoom in many apps. |
+| `pinch X Y SCALE` | Two fingers at X Y move apart (SCALE more than 1, zoom in) or together (less than 1). A `PinchHandler` or `PinchArea` gets about SCALE. |
 | `type TEXT` | Sends the key presses of TEXT to the item with the active focus. |
 | `key NAME` | Sends one key: `Return`, `Backspace`, `Escape`, `Left`, `Right`, `Up` or `Down`. |
 | `shot NAME` | Saves the window to `NAME.png` in the screenshot folder. |
@@ -247,7 +249,7 @@ The window grab shows only what the app draws. A transparent window, whose backg
 
 ## Limits
 
-- One mouse pointer only: no multi-touch, so no pinch. The steps send mouse events, not touch events.
+- Touch only in `pinch`. The other steps send mouse events, so a `TapHandler` that accepts only touch misses them.
 - `drag` moves slowly, so a view scrolls by the distance of the drag but does not flick.
 - `key` knows only the seven keys above. No modifiers such as Shift or Ctrl.
 - The steps see one window, the first one the app shows. When it is hidden or deleted, as a splash screen, the steps

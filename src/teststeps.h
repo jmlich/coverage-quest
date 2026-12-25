@@ -37,6 +37,10 @@ class QQuickWindow;
 //   tap X Y                     click at window coordinates
 //   hold X Y [MS]               press at window coordinates and release after MS (default 1500), for press and hold
 //   drag X1 Y1 X2 Y2            press at X1 Y1, move to X2 Y2 in ten steps, release: a swipe or a slow scroll
+//   wheel X Y DELTA [ctrl]      turn the mouse wheel at window coordinates; 120 is one notch, a positive DELTA turns
+//                               it away from the user; ctrl holds Ctrl, as for zoom in many apps
+//   pinch X Y SCALE             two fingers at X Y move apart (SCALE > 1, zoom in) or together (SCALE < 1); a pinch
+//                               handler gets about SCALE
 //   type TEXT                   send the key presses of TEXT to the focused item
 //   key NAME                    send one key: Return, Backspace, Escape, Left, Right, Up or Down
 //   shot NAME                   save the window to outputDir/NAME.png; with a shotCommand, run that program with
@@ -71,6 +75,8 @@ private:
     bool readNumbers(const QString& argument, int count, QList<int>* numbers);
     void sendMouse(QEvent::Type type, const QPointF& position, Qt::MouseButtons buttons);
     bool sendKey(int key, const QString& text);
+    void wheel(const QPointF& position, int delta, Qt::KeyboardModifiers modifiers);
+    void pinch(const QPointF& center, double scale, int event);
 
     QPointer<QQuickWindow> m_window;
     QPointer<QObject> m_rootObject;

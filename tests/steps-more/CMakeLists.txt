@@ -51,6 +51,13 @@ add_more_steps(more-lookup-empty-name lookup-empty-name.steps ${PLAINAPP} ${CMAK
 add_more_steps(more-expression-type-names expression-type-names.steps ${PLAINAPP}
     ${CMAKE_CURRENT_SOURCE_DIR}/lookup.qml)
 
+# Zoom: pinch with two touch points and the mouse wheel
+add_more_steps(more-zoom zoom.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/zoom.qml)
+add_steps_check(more-wheel-bad 1 "FAILED: wheel needs X Y DELTA \\[ctrl\\]"
+    ${CMAKE_CURRENT_SOURCE_DIR}/wheel-bad.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/zoom.qml)
+add_steps_check(more-pinch-bad 1 "FAILED: pinch needs X Y SCALE, SCALE more than 0"
+    ${CMAKE_CURRENT_SOURCE_DIR}/pinch-bad.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/zoom.qml)
+
 # 3. Windows
 add_more_steps(more-quick-view view.steps ${VIEWAPP} ${CMAKE_CURRENT_SOURCE_DIR}/view.qml)
 add_more_steps(more-created-later created-later.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/created-later.qml)

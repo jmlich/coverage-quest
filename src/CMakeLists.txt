@@ -1,10 +1,10 @@
-find_package(Qt6 6.10 REQUIRED COMPONENTS Gui Quick)
+find_package(Qt6 6.10 REQUIRED COMPONENTS Gui GuiPrivate Quick)
 
 # The UI test-steps runner and recorder (doc/steps.md). Position-independent, so it can be linked into the
 # preloaded library.
 add_library(teststeps STATIC steprecorder.cpp steprecorder.h teststeps.cpp teststeps.h)
 target_include_directories(teststeps PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(teststeps PUBLIC Qt6::Quick PRIVATE Qt6::QmlPrivate)
+target_link_libraries(teststeps PUBLIC Qt6::Quick PRIVATE Qt6::GuiPrivate Qt6::QmlPrivate)
 set_target_properties(teststeps PROPERTIES
     POSITION_INDEPENDENT_CODE ON
     CXX_VISIBILITY_PRESET hidden

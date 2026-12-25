@@ -18,7 +18,11 @@
 #include <QQmlExpression>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QStyleHints>
 #include <QTimer>
+#include <QTouchEvent>
+#include <QWheelEvent>
+#include <qpa/qwindowsysteminterface.h>
 #include <QtQml/private/qqmlcontextdata_p.h>
 
 static const int pollInterval = 50;
@@ -270,6 +274,30 @@ void TestSteps::runStep(const QString& command, const QString& argument)
         m_timestamp += 50;
         sendMouse(QEvent::MouseButtonRelease, to, Qt::NoButton);
         stepDone();
+    } else if (command == "wheel") {
+        QStringList words = argument.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        const bool ctrl = !words.isEmpty() && words.last() == "ctrl";
+        if (ctrl) {
+            words.removeLast();
+        }
+        QList<int> numbers;
+        if (readNumbers(words.join(QLatin1Char(' ')), 3, &numbers)) {
+            wheel(QPointF(numbers.at(0), numbers.at(1)), numbers.at(2), ctrl ? Qt::ControlModifier : Qt::NoModifier);
+            stepDone();
+        } else {
+            fail("wheel needs X Y DELTA [ctrl]");
+        }
+    } else if (command == "pinch") {
+        const QStringList words = argument.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        QList<int> numbers;
+        bool scaleOk = false;
+        const double scale = words.size() == 3 ? words.at(2).toDouble(&scaleOk) : 0;
+        if (words.size() == 3 && readNumbers(words.mid(0, 2).join(QLatin1Char(' ')), 2, &numbers) && scaleOk
+            && scale > 0) {
+            pinch(QPointF(numbers.at(0), numbers.at(1)), scale, 0);
+        } else {
+            fail("pinch needs X Y SCALE, SCALE more than 0");
+        }
     } else if (command == "type") {
         // Code points, not UTF-16 units: an emoji is one key press, not two halves.
         for (const char32_t character : argument.toUcs4()) {
@@ -532,4 +560,76 @@ bool TestSteps::sendKey(int key, const QString& text)
     QKeyEvent release(QEvent::KeyRelease, key, Qt::NoModifier, text);
     QCoreApplication::sendEvent(m_window, &release);
     return true;
+}
+
+// Wheel events of at most one notch each, as a real wheel sends them.
+void TestSteps::wheel(const QPointF& position, int delta, Qt::KeyboardModifiers modifiers)
+{
+    const QPointF global = m_window->mapToGlobal(position);
+    int left = delta;
+    while (left != 0) {
+        const int notch = qBound(-120, left, 120);
+        left -= notch;
+        m_timestamp += 50;
+        QWheelEvent event(position, global, QPoint(), QPoint(0, notch), Qt::NoButton, modifiers, Qt::NoScrollPhase,
+            false);
+        event.setTimestamp(m_timestamp);
+        QCoreApplication::sendEvent(m_window, &event);
+    }
+}
+
+// A touch screen for pinch; registered, as Qt Quick keeps the state of the touch points per device.
+static const QPointingDevice* touchScreen()
+{
+    static QPointingDevice* device = nullptr;
+    if (!device) {
+        device = new QPointingDevice("coverage-quest touch screen", 7001, QInputDevice::DeviceType::TouchScreen,
+            QPointingDevice::PointerType::Finger, QInputDevice::Capability::Position, 2, 0);
+        QWindowSystemInterface::registerInputDevice(device);
+    }
+    return device;
+}
+
+// Two fingers on a horizontal line through center, through the window system as QTest does: Qt Quick needs the
+// press positions that QGuiApplication adds. Event 0 presses them 40 pixels apart; event 1 moves them apart just past
+// the drag threshold, where a pinch handler starts and measures its scale from; events 2 to dragSteps + 1 change that
+// distance to scale times it; the last event releases them. One event every 30 ms: Qt Quick merges touch moves until
+// the next frame, and a pinch handler needs several. The step is done after the release.
+void TestSteps::pinch(const QPointF& center, double scale, int event)
+{
+    if (!m_window) {
+        return;
+    }
+    const double pressDistance = 40;
+    const double startDistance = pressDistance + 2 * (QGuiApplication::styleHints()->startDragDistance() + 2);
+    const int lastEvent = dragSteps + 2;
+    QEventPoint::State state = QEventPoint::State::Updated;
+    double distance = startDistance * (1 + (scale - 1) * (event - 1) / dragSteps);
+    if (event == 0) {
+        state = QEventPoint::State::Pressed;
+        distance = pressDistance;
+    } else if (event == lastEvent) {
+        state = QEventPoint::State::Released;
+        distance = startDistance * scale;
+    }
+    QList<QWindowSystemInterface::TouchPoint> points;
+    for (int id = 0; id < 2; id++) {
+        const QPointF position = center + QPointF(id == 0 ? -distance / 2 : distance / 2, 0);
+        QWindowSystemInterface::TouchPoint point;
+        point.id = id;
+        point.state = state;
+        point.pressure = state == QEventPoint::State::Released ? 0 : 1;
+        point.area = QRectF(m_window->mapToGlobal(position) - QPointF(2, 2), QSizeF(4, 4));
+        points.append(point);
+    }
+    m_timestamp += 30;
+    QWindowSystemInterface::handleTouchEvent<QWindowSystemInterface::SynchronousDelivery>(m_window, m_timestamp,
+        touchScreen(), points);
+    if (event == lastEvent) {
+        stepDone();
+        return;
+    }
+    QTimer::singleShot(30, this, [this, center, scale, event]() {
+        pinch(center, scale, event + 1);
+    });
 }
