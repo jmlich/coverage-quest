@@ -27,7 +27,7 @@ add_test(NAME record_panel
     COMMAND ${CMAKE_COMMAND} -DCOVERAGE_QUEST=${COVERAGE_QUEST} -DAPP=$<TARGET_FILE:plainapp>
         -DUSERAPP=$<TARGET_FILE:paneluser> -DQML=${CMAKE_CURRENT_SOURCE_DIR}/record.qml
         -DDIR=${CMAKE_CURRENT_SOURCE_DIR} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/panel -DEXPECTED=panel-expected.steps
-        -DCHECKS=panel-checks.steps -P ${CMAKE_CURRENT_SOURCE_DIR}/recordcheck.cmake)
+        -DCHECKS=panel-checks.steps -DSLOW=${COVERAGE_QUEST_SANITIZE} -P ${CMAKE_CURRENT_SOURCE_DIR}/recordcheck.cmake)
 set_tests_properties(record_panel PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8"
     TIMEOUT 60)

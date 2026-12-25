@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Uses the window of the recorder on the QML file given as argument, as a person would, with QTest events: a click
 // in the app, a wait for a picked item, a shot, a typed step, then insert, edit, move and remove, a replay with a
-// failed step that is fixed, a second steps file, and a click while paused. Saves the recorder window to panel.png in the current folder, where the steps files are.
+// failed step that is fixed, a second steps file, and a click while paused. Saves the recorder window to panel.png
+// in the current folder, where the steps files are.
 #include <QFile>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
@@ -24,12 +25,26 @@ static QQuickItem* findItem(QQuickItem* parent, const QString& name)
     return nullptr;
 }
 
+// The item with this objectName once the window has it; null after 30 s. Under Valgrind a list makes its rows late.
+static QQuickItem* waitForItem(QQuickWindow* window, const QString& name)
+{
+    for (int i = 0; i < 600; i++) {
+        QQuickItem* item = findItem(window->contentItem(), name);
+        if (item) {
+            return item;
+        }
+        QTest::qWait(50);
+    }
+    return nullptr;
+}
+
 // Clicks the middle of the item with this objectName; false when there is none.
 static bool clickItem(QQuickWindow* window, const QString& name)
 {
-    QQuickItem* item = findItem(window->contentItem(), name);
+    QQuickItem* item = waitForItem(window, name);
     if (!item) {
-        qCritical("no item %s", qPrintable(name));
+        qCritical("no item %s; the window is in failure.png", qPrintable(name));
+        window->grabWindow().save("failure.png");
         return false;
     }
     const QPointF middle = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
@@ -50,10 +65,32 @@ static void typeText(QQuickWindow* window, const QString& text)
     QTest::qWait(100);
 }
 
-// The result of the step in the replay once it ran: "ok" or the failure; empty after 5 s.
+// True once the step is the next one: its number has the arrow; false after 30 s.
+static bool waitForNextStep(QQuickWindow* panel, int index)
+{
+    for (int i = 0; i < 600; i++) {
+        QQuickItem* number = findItem(panel->contentItem(), QString("number %1").arg(index));
+        if (number && number->property("text").toString().startsWith(QChar(0x25b8))) {
+            return true;
+        }
+        QTest::qWait(50);
+    }
+    qCritical("step %d does not become the next one", index + 1);
+    return false;
+}
+
+// The index of the step in the list of the window, or -1
+static int stepIndex(QQuickWindow* panel, const QString& step)
+{
+    QQuickItem* stepList = findItem(panel->contentItem(), "stepList");
+    return stepList ? stepList->property("model").toStringList().indexOf(step) : -1;
+}
+
+// The result of the step in the replay once it ran: "ok" or the failure; empty after 60 s, for slow runs as under
+// Valgrind.
 static QString waitForResult(QQuickWindow* panel, int index)
 {
-    for (int i = 0; i < 100; i++) {
+    for (int i = 0; i < 1200; i++) {
         QQuickItem* item = findItem(panel->contentItem(), QString("result %1").arg(index));
         const QString result = item ? item->property("result").toString() : QString();
         if (!result.isEmpty() && result != "running") {
@@ -91,9 +128,14 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    // recorded: click addButton
+    // recorded: click addButton. In a slow run, as under Valgrind, a wait comes before it; removed, so that the
+    // steps have the same numbers in every run.
     QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, QPoint(60, 30));
     QTest::qWait(100);
+    const int wait = stepIndex(panel, "wait 1000");
+    if (wait >= 0 && !clickItem(panel, QString("remove %1").arg(wait))) {
+        return 1;
+    }
 
     // picked, not clicked: the choices for addButton; choose its text
     if (!clickItem(panel, "waitForButton")) {
@@ -130,7 +172,7 @@ int main(int argc, char* argv[])
     }
 
     // replay from step 2 to the end
-    if (!clickItem(panel, "number 1") || !clickItem(panel, "runAllButton")) {
+    if (!clickItem(panel, "number 1") || !waitForNextStep(panel, 1) || !clickItem(panel, "runAllButton")) {
         return 1;
     }
     for (int index = 1; index <= 4; index++) {
@@ -145,7 +187,7 @@ int main(int argc, char* argv[])
         return 1;
     }
     typeText(panel, "expect root.count === 6");
-    if (!clickItem(panel, "number 5") || !clickItem(panel, "stepButton")) {
+    if (!clickItem(panel, "number 5") || !waitForNextStep(panel, 5) || !clickItem(panel, "stepButton")) {
         return 1;
     }
     const QString failure = waitForResult(panel, 5);

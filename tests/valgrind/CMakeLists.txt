@@ -46,7 +46,12 @@ add_valgrind_steps(steps_lookup ${TESTS}/steps-more/lookup.steps ${TESTS}/steps-
 add_valgrind_steps(steps_zoom ${TESTS}/steps-more/zoom.steps ${TESTS}/steps-more/zoom.qml)
 
 # The recorder, with the steps that play the user, and with the recorder window driven by paneluser
-add_valgrind_test(record ${COVERAGE_QUEST} --hits ${HITS}/record --record ${CMAKE_CURRENT_BINARY_DIR}/record.steps
-    --steps ${TESTS}/record/drive.steps ${MEMCHECK} $<TARGET_FILE:plainapp> ${TESTS}/record/record.qml)
-add_valgrind_test(record_panel ${COVERAGE_QUEST} --hits ${HITS}/record
-    --record ${CMAKE_CURRENT_BINARY_DIR}/panel.steps ${MEMCHECK} $<TARGET_FILE:paneluser> ${TESTS}/record/record.qml)
+# with the checks of the record tests, each in a folder of its own: the recorder continues a steps file that is there
+list(JOIN MEMCHECK " " MEMCHECK_LINE)
+add_valgrind_test(record ${CMAKE_COMMAND} -DCOVERAGE_QUEST=${COVERAGE_QUEST} -DAPP=$<TARGET_FILE:plainapp>
+    -DQML=${TESTS}/record/record.qml -DDIR=${TESTS}/record -DWORK=${CMAKE_CURRENT_BINARY_DIR}/record -DSLOW=ON
+    -DWRAP=${MEMCHECK_LINE} -P ${TESTS}/record/recordcheck.cmake)
+add_valgrind_test(record_panel ${CMAKE_COMMAND} -DCOVERAGE_QUEST=${COVERAGE_QUEST} -DAPP=$<TARGET_FILE:plainapp>
+    -DUSERAPP=$<TARGET_FILE:paneluser> -DQML=${TESTS}/record/record.qml -DDIR=${TESTS}/record
+    -DWORK=${CMAKE_CURRENT_BINARY_DIR}/record_panel -DEXPECTED=panel-expected.steps -DCHECKS=panel-checks.steps
+    -DSLOW=ON -DWRAP=${MEMCHECK_LINE} -P ${TESTS}/record/recordcheck.cmake)
