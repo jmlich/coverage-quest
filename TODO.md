@@ -45,6 +45,7 @@ Everything that was asked for and is not done yet. Not in order of priority.
 - [ ] Test results as JUnit XML (ctest and the steps); a summary of them in GitHub CI.
 - [ ] The tests of coverage-quest itself run under Valgrind and with ASan (the library, the report and the runner).
 - [ ] i18n: the recorder window and the messages are translatable (qsTr/tr, .ts files).
+- [ ] A coverage report of coverage-quest itself (C++ by gcov, the QML of the recorder window), also in GitHub CI.
 
 ## Documentation
 
