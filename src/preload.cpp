@@ -197,6 +197,10 @@ static void writeAll()
 
 static int signalPipe[2] = { -1, -1 };
 
+#ifdef COVERAGE_QUEST_COVERAGE
+extern "C" void __gcov_dump();
+#endif
+
 // SIGTERM and SIGINT (a test timeout, Ctrl+C) end the app without deleting its engines. The handler only wakes the
 // main thread, which writes the hits and then ends the process with the same signal.
 static void onSignal(int signal)
@@ -220,6 +224,10 @@ static void catchSignals()
             return;
         }
         writeAll();
+#ifdef COVERAGE_QUEST_COVERAGE
+        // The gcov data of this library too: a process that a signal ends writes no .gcda files by itself.
+        __gcov_dump();
+#endif
         std::signal(byte, SIG_DFL);
         std::raise(byte);
     });

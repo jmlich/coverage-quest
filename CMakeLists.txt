@@ -21,6 +21,15 @@ if(COVERAGE_QUEST_SANITIZE)
     add_link_options(-fsanitize=address,undefined)
 endif()
 
+# The coverage report of coverage-quest itself: src/ is built with gcov (src/CMakeLists.txt), the test apps are not.
+option(COVERAGE_QUEST_COVERAGE "Build src/ with --coverage for the report of coverage-quest itself" OFF)
+if(COVERAGE_QUEST_COVERAGE)
+    # With gcov, the Valgrind tests of the recorder window are too slow and fail; ASan works.
+    if(COVERAGE_QUEST_VALGRIND)
+        message(FATAL_ERROR "COVERAGE_QUEST_COVERAGE and COVERAGE_QUEST_VALGRIND need two build folders")
+    endif()
+endif()
+
 add_subdirectory(src)
 
 option(BUILD_TESTING "Build the tests" OFF)

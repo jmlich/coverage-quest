@@ -1,5 +1,13 @@
 find_package(Qt6 6.10 REQUIRED COMPONENTS Gui GuiPrivate Quick)
 
+# gcov, for the report of coverage-quest itself. The .gcda files have absolute paths and libgcov locks them, so all
+# processes with the preloaded library add to the same files, also with ctest -j.
+if(COVERAGE_QUEST_COVERAGE)
+    add_compile_options(--coverage)
+    add_compile_definitions(COVERAGE_QUEST_COVERAGE)
+    add_link_options(--coverage)
+endif()
+
 # The UI test-steps runner and recorder (doc/steps.md). Position-independent, so it can be linked into the
 # preloaded library.
 add_library(teststeps STATIC steprecorder.cpp steprecorder.h teststeps.cpp teststeps.h)
