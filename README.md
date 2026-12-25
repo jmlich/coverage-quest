@@ -119,6 +119,14 @@ An app built with `-fsanitize=address` runs under `coverage-quest` as it is. The
 `ASAN_OPTIONS=verify_asan_link_order=0`, because ASan refuses a preloaded library before its own; your own
 `ASAN_OPTIONS` are kept. A process that ASan stops writes no hits.
 
+The tests of coverage-quest itself check it in the same ways:
+
+- `-DCOVERAGE_QUEST_SANITIZE=ON` builds the library, the report tool and the test apps with ASan and UBSan; `ctest`
+  runs all tests with them. Leaks of other code are in [tests/lsan.supp](tests/lsan.supp).
+- `-DCOVERAGE_QUEST_VALGRIND=ON` adds tests that run the library, the steps, the recorder and the report tool under
+  Valgrind memcheck: `ctest -L valgrind`. Errors of Qt are in
+  [tests/valgrind/valgrind.supp](tests/valgrind/valgrind.supp).
+
 ## UI test steps and screenshots
 
 `coverage-quest --steps FILE APP` runs the steps of a plain text file on the first window of the app: click, type,
