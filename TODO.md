@@ -44,7 +44,9 @@ Everything that was asked for and is not done yet. Not in order of priority.
 - [x] A step that runs an external command, e.g. a bash script that puts the OS into a known state.
 - [x] Test results as JUnit XML (ctest and the steps): `--junit FILE` of the runner, `ctest --output-junit`.
 - [ ] A summary of the JUnit results in GitHub CI (job summary, artifacts): written, check it on the first GitHub run.
-- [ ] The tests of coverage-quest itself run under Valgrind and with ASan (the library, the report and the runner).
+- [x] The tests of coverage-quest itself run with ASan/UBSan (`-DCOVERAGE_QUEST_SANITIZE=ON`) and under Valgrind
+      (`-DCOVERAGE_QUEST_VALGRIND=ON`, `ctest -L valgrind`).
+- [ ] Check the test-asan and test-valgrind jobs on GitHub.
 - [x] i18n of the recorder window (qsTr, src/i18n, Czech).
 - [ ] i18n of the messages of the runner and the report, if testers need it; their logs are parsed by CI now.
 - [ ] A coverage report of coverage-quest itself (C++ by gcov, the QML of the recorder window), also in GitHub CI.
