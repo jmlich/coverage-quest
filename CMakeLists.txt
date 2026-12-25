@@ -14,6 +14,13 @@ qt_standard_project_setup(REQUIRES 6.10)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${CMAKE_INSTALL_BINDIR})
 set(COVERAGE_QUEST_LIBDIR ${CMAKE_INSTALL_LIBDIR}/coverage-quest)
 
+# Checks coverage-quest itself: the library, the report tool and the test apps are built with ASan and UBSan.
+option(COVERAGE_QUEST_SANITIZE "Build with -fsanitize=address,undefined" OFF)
+if(COVERAGE_QUEST_SANITIZE)
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined)
+    add_link_options(-fsanitize=address,undefined)
+endif()
+
 add_subdirectory(src)
 
 option(BUILD_TESTING "Build the tests" OFF)

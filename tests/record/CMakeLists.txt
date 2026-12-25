@@ -15,7 +15,8 @@ foreach(USER steps user)
     add_test(NAME record_${USER}
         COMMAND ${CMAKE_COMMAND} -DCOVERAGE_QUEST=${COVERAGE_QUEST} -DAPP=$<TARGET_FILE:plainapp> ${USERAPP_ARG}
             -DQML=${CMAKE_CURRENT_SOURCE_DIR}/record.qml -DDIR=${CMAKE_CURRENT_SOURCE_DIR}
-            -DWORK=${CMAKE_CURRENT_BINARY_DIR}/${USER} -P ${CMAKE_CURRENT_SOURCE_DIR}/recordcheck.cmake)
+            -DWORK=${CMAKE_CURRENT_BINARY_DIR}/${USER} -DSLOW=${COVERAGE_QUEST_SANITIZE}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/recordcheck.cmake)
     set_tests_properties(record_${USER} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8"
         TIMEOUT 60)

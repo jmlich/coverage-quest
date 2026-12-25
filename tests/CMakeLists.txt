@@ -137,9 +137,10 @@ add_test(NAME package_install
         -DQML_DIR=${CMAKE_CURRENT_SOURCE_DIR}/features/basic -P ${CMAKE_CURRENT_SOURCE_DIR}/package.cmake)
 set_tests_properties(package_install PROPERTIES TIMEOUT 120)
 
-# Valgrind runs inside coverage-quest: the app is checked, and the hits are still written.
+# Valgrind runs inside coverage-quest: the app is checked, and the hits are still written. Valgrind cannot run an
+# ASan app.
 find_program(VALGRIND valgrind)
-if(VALGRIND)
+if(VALGRIND AND NOT COVERAGE_QUEST_SANITIZE)
     add_coverage_test(valgrind_basic ${CMAKE_CURRENT_SOURCE_DIR}/features/basic
         ${VALGRIND} --error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite $<TARGET_FILE:plainapp>
         ${CMAKE_CURRENT_SOURCE_DIR}/features/basic/main.qml)
@@ -157,4 +158,13 @@ if(NM)
     add_test(NAME preload_exports_nothing
         COMMAND ${CMAKE_COMMAND} -DNM=${NM} -DLIBRARY=$<TARGET_FILE:coverage-quest-preload>
             -P ${CMAKE_CURRENT_SOURCE_DIR}/expect-no-exports.cmake)
+endif()
+
+# With -DCOVERAGE_QUEST_SANITIZE=ON, ctest sets the sanitizer options of every test.
+if(COVERAGE_QUEST_SANITIZE)
+    set(SANITIZE_ENV ${CMAKE_CURRENT_BINARY_DIR}/sanitize-env.cmake)
+    file(WRITE ${SANITIZE_ENV}
+        "set(ENV{LSAN_OPTIONS} \"suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp:print_suppressions=0\")\n"
+        "set(ENV{UBSAN_OPTIONS} \"print_stacktrace=1:halt_on_error=1\")\n")
+    set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES ${SANITIZE_ENV})
 endif()

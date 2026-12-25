@@ -19,6 +19,9 @@ file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/reports)
 # The app ends without deleting its engine, or with Qt.exit().
 add_coverage_test(robust_exit ${QML}/end $<TARGET_FILE:robustapp> exit ${QML}/end/Robust.qml)
 add_coverage_test(robust_leak_quit ${QML}/end $<TARGET_FILE:robustapp> leak-quit ${QML}/end/Robust.qml)
+# Both leak the engine on purpose.
+set_tests_properties(run_robust_exit run_robust_leak_quit PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ASAN_OPTIONS=detect_leaks=0")
 
 # Other ways to create an engine.
 add_coverage_test(robust_view ${QML}/end $<TARGET_FILE:robustapp> view ${QML}/end/Robust.qml)

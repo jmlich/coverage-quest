@@ -1,0 +1,6 @@
+# LeakSanitizer suppressions for the tests with -DCOVERAGE_QUEST_SANITIZE=ON; only leaks outside coverage-quest.
+# Qt's resource roots: in a program not built with ASan (bash, touch) that gets the preloaded library, Qt's static
+# destructors run in another order and drop them.
+leak:qRegisterResourceData
+# The D-Bus connection of Qt's xcb platform lives to the end of the process.
+leak:libdbus-1.so

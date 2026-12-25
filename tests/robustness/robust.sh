@@ -243,8 +243,10 @@ function case_parallel() {
 function case_same_pid() {
     unshare -r -p -f true 2> /dev/null || exit 77
     local i
+    # In the ASan build: LeakSanitizer in unshare cannot fork after the namespace ended.
     for i in 1 2; do
-        "$COVERAGE_QUEST" --hits "$WORK/hits" unshare -r -p -f "$ROBUSTAPP" component "$QML/end/Robust.qml" \
+        ASAN_OPTIONS=detect_leaks=0 "$COVERAGE_QUEST" --hits "$WORK/hits" \
+            unshare -r -p -f "$ROBUSTAPP" component "$QML/end/Robust.qml" \
             || fail "run $i"
     done
     report --root "$QML/end" --hits "$WORK/hits" -o "$WORK/report.xml" || fail "report failed"
@@ -254,7 +256,9 @@ function case_same_pid() {
 # An LD_PRELOAD from the caller stays, after the library.
 function case_wrapper_preload() {
     local out
-    out=$(LD_PRELOAD="$LIBRARY" "$COVERAGE_QUEST" --hits "$WORK/hits" bash -c 'echo "$LD_PRELOAD"') \
+    # In the ASan build, the library preloaded into the bash of the wrapper needs the option, as the wrapper sets it
+    out=$(ASAN_OPTIONS=verify_asan_link_order=0 LD_PRELOAD="$LIBRARY" "$COVERAGE_QUEST" --hits "$WORK/hits" \
+        bash -c 'echo "$LD_PRELOAD"') \
         || fail "wrapper failed"
     [ "$out" = "$(readlink -f "$LIBRARY"):$LIBRARY" ] || fail "LD_PRELOAD is $out"
 }

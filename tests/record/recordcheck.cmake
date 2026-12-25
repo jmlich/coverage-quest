@@ -2,7 +2,7 @@
 # The user is drive.steps in APP, or USERAPP when given.
 # EXPECTED and CHECKS are files in DIR (default: expected.steps and checks.steps).
 # Usage: cmake -DCOVERAGE_QUEST=PATH -DAPP=PATH [-DUSERAPP=PATH] -DQML=FILE -DDIR=SOURCE_DIR -DWORK=DIR
-#     [-DEXPECTED=FILE] [-DCHECKS=FILE] -P recordcheck.cmake
+#     [-DEXPECTED=FILE] [-DCHECKS=FILE] [-DSLOW=ON] -P recordcheck.cmake
 file(MAKE_DIRECTORY ${WORK})
 # The recorder continues a steps file that is there.
 file(GLOB OLD_STEPS ${WORK}/*.steps)
@@ -33,6 +33,10 @@ endfunction()
 function(read_steps FILE VARIABLE)
     file(READ ${FILE} TEXT)
     string(REGEX REPLACE "(hold [0-9]+ [0-9]+) [0-9]+" "\\1 MS" TEXT "${TEXT}")
+    # A sanitizer build is slow: the steps that play the user pause longer, and the recorder adds wait steps.
+    if(SLOW)
+        string(REGEX REPLACE "wait [0-9]+\n" "" TEXT "${TEXT}")
+    endif()
     set(${VARIABLE} "${TEXT}" PARENT_SCOPE)
 endfunction()
 
