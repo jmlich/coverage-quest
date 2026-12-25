@@ -53,6 +53,8 @@ Everything that was asked for and is not done yet. Not in order of priority.
 - [x] A coverage report of coverage-quest itself (C++ by gcov, the QML of the recorder window):
       `-DCOVERAGE_QUEST_COVERAGE=ON`, the `coverage-report` target.
 - [ ] Check the self-coverage job on GitHub (job summary, the HTML artifact).
+- [ ] Coverage change and added tests in GitHub CI, as GitLab shows them in a merge request: open. Not GitHub Code
+      Quality (it needs a repository owned by an organization, the user does not want to move it).
 
 ## Documentation
 
