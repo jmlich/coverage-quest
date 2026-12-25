@@ -5,12 +5,18 @@ find_package(Qt6 6.10 REQUIRED COMPONENTS Gui GuiPrivate Quick)
 add_library(teststeps STATIC steprecorder.cpp steprecorder.h teststeps.cpp teststeps.h)
 target_include_directories(teststeps PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 # The window of the recorder; its hits are left out of the hits files.
-qt_add_resources(teststeps "recorder-panel" PREFIX "/coverage-quest" FILES RecorderPanel.qml)
+qt_add_resources(teststeps "recorder-panel" PREFIX "/coverage-quest" FILES RecorderPanel.qml
+    OUTPUT_TARGETS RECORDER_PANEL_TARGETS)
 # Its translations; the target update_translations runs lupdate.
 find_package(Qt6 6.10 REQUIRED COMPONENTS LinguistTools)
 qt_add_translations(teststeps TS_FILES i18n/coverage-quest_cs.ts SOURCES RecorderPanel.qml
     RESOURCE_PREFIX /coverage-quest/i18n
-    LUPDATE_OPTIONS -no-obsolete)
+    LUPDATE_OPTIONS -no-obsolete
+    OUTPUT_TARGETS RECORDER_TRANSLATION_TARGETS)
+# Their object files go into the library too; with -fsanitize=address they are not position-independent by
+# themselves.
+set_target_properties(${RECORDER_PANEL_TARGETS} ${RECORDER_TRANSLATION_TARGETS} PROPERTIES
+    POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(teststeps PUBLIC Qt6::Quick PRIVATE Qt6::GuiPrivate Qt6::QmlPrivate)
 set_target_properties(teststeps PROPERTIES
     POSITION_INDEPENDENT_CODE ON
