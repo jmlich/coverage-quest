@@ -51,7 +51,7 @@ release; **none** = no code runs, so no line is counted.
 | Modern syntax: destructuring, templates, spread, `?.`, `??`, arrows | JavaScript host environment | javascript | |
 | `.js` resources: stateful, `.pragma library`, `.mjs` modules | Defining JavaScript resources | imports | |
 | `Qt.include()` | Importing JavaScript resources | later | Deprecated. |
-| Dynamic creation: `createObject`, `Qt.createComponent`, `Qt.createQmlObject` | Dynamic object creation | dynamic-creation | `createObject` only. `Qt.createQmlObject` has no file: decide what to report. |
+| Dynamic creation: `createObject`, `Qt.createComponent`, `Qt.createQmlObject` | Dynamic object creation | dynamic-creation | `Qt.createQmlObject` has no file: left out, see create-qml-object. |
 | `Promise`, `Date`, `Number`, `XMLHttpRequest`, global objects | JavaScript host environment, QML global object | js-host | |
 | `WorkerScript` | Qt Quick WorkerScript | later | Its own engine (Q7). |
 

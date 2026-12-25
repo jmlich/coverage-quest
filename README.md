@@ -147,7 +147,9 @@ markers; the tests check the report against them.
   same Qt version as the app. Tested with Qt 6.10.
 - QML debugging with `-qmljsdebugger` or Qt Creator does not work at the same time.
 - With the library, the QML engine runs bytecode only, also for functions compiled to C++: tests run slower.
-- `WorkerScript` code and QML created from strings with `Qt.createQmlObject()` are not in the report.
+- `WorkerScript` code is not in the report.
+- Code compiled from a string (`Qt.createQmlObject()`, `eval()`) has no source file and is not in the report, also
+  when the URL argument of `Qt.createQmlObject()` names a real file.
 - A qrc URL that fits several source files, and that no `.qrc` file under `--root` maps, is skipped with a
   warning.
 
