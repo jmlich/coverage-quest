@@ -35,6 +35,8 @@ Everything that was asked for and is not done yet. Not in order of priority.
       attachments) later.
 - [x] Record mode: `coverage-quest --record FILE APP` writes the clicks and keys of a manual session as a steps file;
       `--steps FILE` replays it (spec R6: scenarios are written by hand, recorded, or generated).
+- [ ] Interactive recorder: define all steps while using the app, also waitfor (a page is loaded), expect, shot and
+      zoom; the runner needs zoom steps too.
 
 ## Documentation
 
