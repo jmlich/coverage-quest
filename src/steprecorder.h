@@ -5,12 +5,11 @@
 #define STEPRECORDER_H
 
 #include <QElapsedTimer>
-#include <QFile>
 #include <QObject>
 #include <QPointF>
 #include <QPointer>
 #include <QString>
-#include <QTextStream>
+#include <QStringList>
 #include <QTimer>
 
 class QKeyEvent;
@@ -20,25 +19,62 @@ class QQuickItem;
 class QQuickWindow;
 
 // Writes what the user does in the Qt Quick windows of the app as a steps file (doc/steps.md), which TestSteps
-// replays. Created when the first window is shown.
+// replays. Created when the first window is shown. It shows its own window, RecorderPanel.qml, with the steps to edit
+// and buttons for the steps that a click cannot record: wait for and expect a condition of an item, a screenshot.
+// The file is written again after every change.
 //   a click on an item with an id or objectName   click NAME
 //   any other click                               tap X Y
 //   a long press                                  hold X Y MS
 //   a press, a move and a release                 drag X1 Y1 X2 Y2
 //   text                                          type TEXT
 //   Return, Backspace, Escape and the arrow keys  key NAME
-//   turns of the mouse wheel at one place          wheel X Y DELTA [ctrl]
+//   turns of the mouse wheel at one place         wheel X Y DELTA [ctrl]
 //   two fingers that move apart or together       pinch X Y SCALE
 //   a pause of more than one second               wait 1000
 class StepRecorder : public QObject {
     Q_OBJECT
+    Q_PROPERTY(QStringList steps READ steps NOTIFY stepsChanged)
+    Q_PROPERTY(QString file READ file CONSTANT)
+    Q_PROPERTY(bool paused MEMBER m_paused NOTIFY pausedChanged)
+    // waitfor or expect while the user picks an item in the app, else empty
+    Q_PROPERTY(QString picking READ picking NOTIFY pickingChanged)
+    // The steps that the panel offers for the picked item
+    Q_PROPERTY(QStringList choices READ choices NOTIFY choicesChanged)
 public:
     StepRecorder(QQuickWindow* window, const QString& stepsFile);
     ~StepRecorder() override;
 
     bool eventFilter(QObject* watched, QEvent* event) override;
 
+    QStringList steps() const { return m_steps; }
+    QString file() const { return m_stepsFile; }
+    QString picking() const { return m_picking; }
+    QStringList choices() const { return m_choices; }
+
+    // The panel changes the steps by their index.
+    Q_INVOKABLE void add(const QString& step);
+    Q_INVOKABLE void setStep(int index, const QString& step);
+    Q_INVOKABLE void insertStep(int index, const QString& step);
+    Q_INVOKABLE void removeStep(int index);
+    Q_INVOKABLE void moveStep(int from, int to);
+    Q_INVOKABLE void addShot();
+    // The next press in the app picks an item instead of clicking it; then choices lists steps for it.
+    Q_INVOKABLE void startPick(const QString& command);
+    Q_INVOKABLE void cancelPick();
+    Q_INVOKABLE void choose(int index);
+
+signals:
+    void stepsChanged();
+    void pausedChanged();
+    void pickingChanged();
+    void choicesChanged();
+
 private:
+    void showPanel();
+    void pick(QQuickWindow* window, const QPointF& position);
+    QStringList conditions(QObject* object, const QString& name);
+    void addStep(const QString& step);
+    bool save();
     void mousePress(QQuickWindow* window, const QPointF& position);
     void mouseRelease(const QPointF& position);
     void keyPress(QKeyEvent* event);
@@ -48,8 +84,15 @@ private:
     QString clickName(const QPointF& position);
     void writePending();
 
-    QFile m_file;
-    QTextStream m_out;
+    QString m_stepsFile;
+    QStringList m_steps;
+    QPointer<QQuickWindow> m_appWindow;
+    QPointer<QQuickWindow> m_panel;
+    bool m_paused = false;
+    QString m_picking;
+    QStringList m_choices;
+    // The press that picked an item: its move and release events do not reach the app either.
+    bool m_pickPressed = false;
     // since the last step
     QElapsedTimer m_idle;
     // A press of the left button: where, when, in which window, and the last item that the window gave it to

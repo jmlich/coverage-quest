@@ -1,0 +1,3 @@
+
+# The checks after the steps made in the recorder window
+expect root.count === 5

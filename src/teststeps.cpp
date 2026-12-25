@@ -124,6 +124,10 @@ bool TestSteps::followVisibleWindow()
     const QWindowList windows = QGuiApplication::topLevelWindows();
     for (QWindow* window : windows) {
         QQuickWindow* quickWindow = qobject_cast<QQuickWindow*>(window);
+        // The window of the recorder is not part of the app.
+        if (window->objectName() == "coverage-quest recorder") {
+            continue;
+        }
         if (quickWindow && quickWindow->isVisible() && useWindow(quickWindow)) {
             m_out << "  the steps go on in another window" << Qt::endl;
             return true;

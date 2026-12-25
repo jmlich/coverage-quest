@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Uses the window of the recorder on the QML file given as argument, as a person would, with QTest events: a click
+// in the app, a wait for a picked item, a shot, a typed step, then insert, edit, move and remove, and a click while
+// paused. Saves the recorder window to panel.png in the current folder.
+#include <QGuiApplication>
+#include <QQmlApplicationEngine>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QTest>
+
+static QQuickItem* findItem(QQuickItem* parent, const QString& name)
+{
+    const QList<QQuickItem*> children = parent->childItems();
+    for (QQuickItem* child : children) {
+        if (child->objectName() == name && child->isVisible()) {
+            return child;
+        }
+        QQuickItem* found = findItem(child, name);
+        if (found) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+// Clicks the middle of the item with this objectName; false when there is none.
+static bool clickItem(QQuickWindow* window, const QString& name)
+{
+    QQuickItem* item = findItem(window->contentItem(), name);
+    if (!item) {
+        qCritical("no item %s", qPrintable(name));
+        return false;
+    }
+    const QPointF middle = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, middle.toPoint());
+    QTest::qWait(100);
+    return true;
+}
+
+// The offscreen platform does not activate a window on a click, as a window manager does.
+static void typeText(QQuickWindow* window, const QString& text)
+{
+    window->requestActivate();
+    QTest::qWait(50);
+    for (const QChar character : text) {
+        QTest::keyClick(window, character.toLatin1());
+    }
+    QTest::keyClick(window, Qt::Key_Return);
+    QTest::qWait(100);
+}
+
+int main(int argc, char* argv[])
+{
+    QGuiApplication app(argc, argv);
+    if (argc < 2) {
+        qCritical("usage: paneluser FILE.qml");
+        return 2;
+    }
+    QQmlApplicationEngine engine;
+    engine.load(QUrl::fromLocalFile(QString::fromLocal8Bit(argv[1])));
+    if (engine.rootObjects().isEmpty()) {
+        return 2;
+    }
+    QQuickWindow* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
+    if (!window || !QTest::qWaitForWindowExposed(window)) {
+        return 1;
+    }
+    QQuickWindow* panel = nullptr;
+    for (QWindow* topLevel : QGuiApplication::topLevelWindows()) {
+        if (topLevel->objectName() == "coverage-quest recorder") {
+            panel = qobject_cast<QQuickWindow*>(topLevel);
+        }
+    }
+    if (!panel || !QTest::qWaitForWindowExposed(panel)) {
+        qCritical("no recorder window");
+        return 1;
+    }
+
+    // recorded: click addButton
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, QPoint(60, 30));
+    QTest::qWait(100);
+
+    // picked, not clicked: the choices for addButton; choose its text
+    if (!clickItem(panel, "waitForButton")) {
+        return 1;
+    }
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, QPoint(60, 30));
+    QTest::qWait(100);
+    QQuickItem* choiceList = findItem(panel->contentItem(), "choiceList");
+    const QStringList choices = choiceList ? choiceList->property("model").toStringList() : QStringList();
+    const int choice = choices.indexOf("waitfor __steps.item(\"addButton\").text === \"Add\"");
+    if (choice < 0) {
+        qCritical("no choice for the text in: %s", qPrintable(choices.join(" | ")));
+        return 1;
+    }
+    QMetaObject::invokeMethod(choiceList, "positionViewAtIndex", Q_ARG(int, choice), Q_ARG(int, 1));
+    QTest::qWait(100);
+    if (!clickItem(panel, QString("choice %1").arg(choice)) || !clickItem(panel, "shotButton")) {
+        return 1;
+    }
+
+    // a step typed by hand
+    if (!clickItem(panel, "newStep")) {
+        return 1;
+    }
+    typeText(panel, "js root.count = 5");
+
+    // size, click, waitfor, shot, js: insert after size and edit it, move click up, remove shot
+    if (!clickItem(panel, "insert 0") || !clickItem(panel, "step 1")) {
+        return 1;
+    }
+    typeText(panel, "wait 10");
+    if (!clickItem(panel, "up 2") || !clickItem(panel, "remove 4")) {
+        return 1;
+    }
+
+    // paused: not recorded
+    if (!clickItem(panel, "pauseButton")) {
+        return 1;
+    }
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, QPoint(60, 30));
+    QTest::qWait(100);
+
+    panel->grabWindow().save("panel.png");
+    return 0;
+}

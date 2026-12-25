@@ -4,6 +4,8 @@
 find_package(Qt6 6.10 REQUIRED COMPONENTS GuiPrivate Test)
 qt_add_executable(userapp userapp.cpp)
 target_link_libraries(userapp PRIVATE Qt6::Gui Qt6::GuiPrivate Qt6::Quick Qt6::Test)
+qt_add_executable(paneluser paneluser.cpp)
+target_link_libraries(paneluser PRIVATE Qt6::Gui Qt6::Quick Qt6::Test)
 
 foreach(USER steps user)
     set(USERAPP_ARG)
@@ -18,3 +20,13 @@ foreach(USER steps user)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8"
         TIMEOUT 60)
 endforeach()
+
+# The window of the recorder: pick a condition, add a shot and a typed step, insert, edit, move, remove, pause.
+add_test(NAME record_panel
+    COMMAND ${CMAKE_COMMAND} -DCOVERAGE_QUEST=${COVERAGE_QUEST} -DAPP=$<TARGET_FILE:plainapp>
+        -DUSERAPP=$<TARGET_FILE:paneluser> -DQML=${CMAKE_CURRENT_SOURCE_DIR}/record.qml
+        -DDIR=${CMAKE_CURRENT_SOURCE_DIR} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/panel -DEXPECTED=panel-expected.steps
+        -DCHECKS=panel-checks.steps -P ${CMAKE_CURRENT_SOURCE_DIR}/recordcheck.cmake)
+set_tests_properties(record_panel PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8"
+    TIMEOUT 60)

@@ -76,6 +76,10 @@ public:
         }
         QTextStream out(&file);
         for (auto it = hits.cbegin(); it != hits.cend(); ++it) {
+            // The window of the recorder (--record)
+            if (it.key().startsWith(QLatin1String("qrc:/coverage-quest/"))) {
+                continue;
+            }
             for (auto line = it.value().cbegin(); line != it.value().cend(); ++line) {
                 out << it.key() << "\t" << line.key() << "\t" << line.value() << "\n";
             }

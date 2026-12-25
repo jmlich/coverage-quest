@@ -1,0 +1,6 @@
+# Recorded by coverage-quest --record. Add expect lines, then replay it with --steps (doc/steps.md).
+size 400 420
+click addButton
+wait 10
+waitfor __steps.item("addButton").text === "Add"
+js root.count = 5

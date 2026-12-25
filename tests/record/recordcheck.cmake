@@ -1,11 +1,19 @@
 # Records a user, compares the recording with the expected file, then replays the recording with checks.
 # The user is drive.steps in APP, or USERAPP when given.
+# EXPECTED and CHECKS are files in DIR (default: expected.steps and checks.steps).
 # Usage: cmake -DCOVERAGE_QUEST=PATH -DAPP=PATH [-DUSERAPP=PATH] -DQML=FILE -DDIR=SOURCE_DIR -DWORK=DIR
-#     -P recordcheck.cmake
+#     [-DEXPECTED=FILE] [-DCHECKS=FILE] -P recordcheck.cmake
 file(MAKE_DIRECTORY ${WORK})
+if(NOT DEFINED EXPECTED)
+    set(EXPECTED expected.steps)
+endif()
+if(NOT DEFINED CHECKS)
+    set(CHECKS checks.steps)
+endif()
 
 function(run_app)
     execute_process(COMMAND ${ARGN} ${QML}
+        WORKING_DIRECTORY ${WORK}
         RESULT_VARIABLE RESULT
         OUTPUT_VARIABLE OUT
         ERROR_VARIABLE OUT
@@ -30,12 +38,12 @@ else()
         ${COVERAGE_QUEST} --hits ${WORK}/hits --steps ${DIR}/drive.steps ${APP})
 endif()
 read_steps(${WORK}/recorded.steps RECORDED)
-read_steps(${DIR}/expected.steps EXPECTED)
-if(NOT RECORDED STREQUAL EXPECTED)
-    message(FATAL_ERROR "the recording differs from expected.steps:\n${RECORDED}")
+read_steps(${DIR}/${EXPECTED} EXPECTED_TEXT)
+if(NOT RECORDED STREQUAL EXPECTED_TEXT)
+    message(FATAL_ERROR "the recording differs from ${EXPECTED}:\n${RECORDED}")
 endif()
 
 file(READ ${WORK}/recorded.steps RECORDED)
-file(READ ${DIR}/checks.steps CHECKS)
-file(WRITE ${WORK}/replay.steps "${RECORDED}${CHECKS}")
+file(READ ${DIR}/${CHECKS} CHECKS_TEXT)
+file(WRITE ${WORK}/replay.steps "${RECORDED}${CHECKS_TEXT}")
 run_app(${COVERAGE_QUEST} --hits ${WORK}/hits --steps ${WORK}/replay.steps ${APP})

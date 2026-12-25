@@ -6,15 +6,20 @@
 #include "teststeps.h"
 
 #include <QCoreApplication>
+#include <QFile>
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QLineF>
+#include <QMetaProperty>
 #include <QMouseEvent>
+#include <QQmlComponent>
 #include <QQmlContext>
+#include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QStyleHints>
+#include <QTextStream>
 #include <QTouchEvent>
 #include <QWheelEvent>
 
@@ -23,16 +28,14 @@ static const int pauseTime = 1000;
 
 StepRecorder::StepRecorder(QQuickWindow* window, const QString& stepsFile)
     : QObject(QCoreApplication::instance())
-    , m_file(stepsFile)
+    , m_stepsFile(stepsFile)
+    , m_appWindow(window)
 {
-    if (!m_file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+    m_steps.append(QString("size %1 %2").arg(window->width()).arg(window->height()));
+    if (!save()) {
         qWarning("coverage-quest: cannot write %s; nothing is recorded", qPrintable(stepsFile));
         return;
     }
-    m_out.setDevice(&m_file);
-    m_out << "# Recorded by coverage-quest --record. Add expect lines, then replay it with --steps (doc/steps.md)."
-          << Qt::endl;
-    m_out << "size " << window->width() << " " << window->height() << Qt::endl;
     m_idle.start();
 
     m_pendingTimer.setSingleShot(true);
@@ -40,17 +43,53 @@ StepRecorder::StepRecorder(QQuickWindow* window, const QString& stepsFile)
     connect(&m_pendingTimer, &QTimer::timeout, this, &StepRecorder::writePending);
     connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, &StepRecorder::writePending);
     QCoreApplication::instance()->installEventFilter(this);
+    showPanel();
+}
+
+// In an engine of its own, so that the app's engine and its contexts stay as they are.
+void StepRecorder::showPanel()
+{
+    QQmlEngine* engine = new QQmlEngine(this);
+    engine->rootContext()->setContextProperty("recorder", this);
+    QQmlComponent component(engine, QUrl("qrc:/coverage-quest/RecorderPanel.qml"));
+    QObject* object = component.create();
+    m_panel = qobject_cast<QQuickWindow*>(object);
+    if (!m_panel) {
+        qWarning("coverage-quest: the recorder window failed: %s", qPrintable(component.errorString()));
+        delete object;
+        return;
+    }
+    static_cast<QObject*>(m_panel)->setParent(this);
+    if (m_appWindow) {
+        m_panel->setPosition(m_appWindow->x() + m_appWindow->width() + 20, m_appWindow->y());
+    }
 }
 
 StepRecorder::~StepRecorder()
 {
     writePending();
+    // before its engine
+    delete m_panel;
 }
 
 bool StepRecorder::eventFilter(QObject* watched, QEvent* event)
 {
     QQuickWindow* window = qobject_cast<QQuickWindow*>(watched);
     const QEvent::Type type = event->type();
+    if (m_paused || (m_panel && window == m_panel)) {
+        return false;
+    }
+    if (window && (type == QEvent::MouseButtonPress || type == QEvent::MouseButtonRelease || type == QEvent::MouseMove)
+        && (!m_picking.isEmpty() || m_pickPressed)) {
+        QMouseEvent* mouse = static_cast<QMouseEvent*>(event);
+        if (type == QEvent::MouseButtonPress && !m_picking.isEmpty()) {
+            m_pickPressed = true;
+            pick(window, mouse->position());
+        } else if (type == QEvent::MouseButtonRelease) {
+            m_pickPressed = false;
+        }
+        return true;
+    }
     if (window && (type == QEvent::MouseButtonPress || type == QEvent::MouseButtonRelease)) {
         QMouseEvent* mouse = static_cast<QMouseEvent*>(event);
         // Qt makes mouse events from touch that no one took; the touch is recorded instead.
@@ -80,7 +119,7 @@ void StepRecorder::writePause()
 {
     writePending();
     if (m_idle.elapsed() > pauseTime) {
-        m_out << "wait " << pauseTime << Qt::endl;
+        addStep(QString("wait %1").arg(pauseTime));
     }
 }
 
@@ -101,20 +140,45 @@ void StepRecorder::mouseRelease(const QPointF& position)
     const int x = qRound(m_pressPosition.x());
     const int y = qRound(m_pressPosition.y());
     if ((position - m_pressPosition).manhattanLength() > hints->startDragDistance()) {
-        m_out << "drag " << x << " " << y << " " << qRound(position.x()) << " " << qRound(position.y()) << Qt::endl;
+        addStep(QString("drag %1 %2 %3 %4").arg(x).arg(y).arg(qRound(position.x())).arg(qRound(position.y())));
     } else if (m_pressTime.elapsed() >= hints->mousePressAndHoldInterval()) {
         // To 100 ms, so that a replay records the same file again
         const int duration = int(m_pressTime.elapsed() + 50) / 100 * 100;
-        m_out << "hold " << x << " " << y << " " << duration << Qt::endl;
+        addStep(QString("hold %1 %2 %3").arg(x).arg(y).arg(duration));
     } else {
         const QString name = clickName(m_pressPosition);
         if (name.isEmpty()) {
-            m_out << "tap " << x << " " << y << Qt::endl;
+            addStep(QString("tap %1 %2").arg(x).arg(y));
         } else {
-            m_out << "click " << name << Qt::endl;
+            addStep("click " + name);
         }
     }
     m_idle.start();
+}
+
+// A Popup, Dialog or Drawer is no item; its popup item has the popup as its parent object.
+static QObject* itemOrPopup(QQuickItem* item)
+{
+    if (item->inherits("QQuickPopupItem") && item->parent()) {
+        return item->parent();
+    }
+    return item;
+}
+
+// The id or else the objectName of the item in the QML of the app. Empty for the items inside Qt Quick Controls
+// styles: their ids belong to Qt.
+static QString appName(QQuickItem* item)
+{
+    QObject* object = itemOrPopup(item);
+    QQmlContext* context = qmlContext(object);
+    if (!context || context->baseUrl().toString().startsWith("qrc:/qt-project.org/")) {
+        return QString();
+    }
+    QString name = context->nameForObject(object);
+    if (name.isEmpty()) {
+        name = object->objectName();
+    }
+    return name;
 }
 
 // The id or objectName under which click finds the pressed item or the nearest named item around it; empty when
@@ -126,20 +190,7 @@ QString StepRecorder::clickName(const QPointF& position)
         return QString();
     }
     for (QQuickItem* item = m_pressItem; item; item = item->parentItem()) {
-        // A Popup, Dialog or Drawer has its name; its popup item has the popup as its parent object.
-        QObject* object = item;
-        if (item->inherits("QQuickPopupItem") && item->parent()) {
-            object = item->parent();
-        }
-        QQmlContext* context = qmlContext(object);
-        // The ids inside Qt Quick Controls styles belong to Qt, not to the app.
-        if (!context || context->baseUrl().toString().startsWith("qrc:/qt-project.org/")) {
-            continue;
-        }
-        QString name = context->nameForObject(object);
-        if (name.isEmpty()) {
-            name = object->objectName();
-        }
+        const QString name = appName(item);
         if (name.isEmpty()) {
             continue;
         }
@@ -191,10 +242,10 @@ void StepRecorder::keyPress(QKeyEvent* event)
     } else {
         writePause();
         if (!name.isEmpty() && !shortcut) {
-            m_out << "key " << name << Qt::endl;
+            addStep("key " + name);
         } else {
             const QString keys = QKeySequence(event->keyCombination()).toString();
-            m_out << "# not recorded: the key " << keys << Qt::endl;
+            addStep("# not recorded: the key " + keys);
         }
     }
     m_idle.start();
@@ -246,23 +297,226 @@ void StepRecorder::touch(QTouchEvent* event)
         m_touching = false;
         if (m_startDistance > 0) {
             const double scale = qRound(m_lastDistance / m_startDistance * 100) / 100.0;
-            m_out << "pinch " << qRound(m_pinchCenter.x()) << " " << qRound(m_pinchCenter.y()) << " "
-                  << QString::number(scale) << Qt::endl;
+            addStep(QString("pinch %1 %2 %3")
+                        .arg(qRound(m_pinchCenter.x()))
+                        .arg(qRound(m_pinchCenter.y()))
+                        .arg(QString::number(scale)));
         }
         m_idle.start();
     }
+}
+
+void StepRecorder::addStep(const QString& step)
+{
+    m_steps.append(step);
+    save();
+    emit stepsChanged();
+}
+
+bool StepRecorder::save()
+{
+    QFile file(m_stepsFile);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+        return false;
+    }
+    QTextStream out(&file);
+    out << "# Recorded by coverage-quest --record. Add expect lines, then replay it with --steps (doc/steps.md).\n";
+    for (const QString& step : std::as_const(m_steps)) {
+        out << step << "\n";
+    }
+    return true;
+}
+
+void StepRecorder::add(const QString& step)
+{
+    writePending();
+    addStep(step);
+    m_idle.start();
+}
+
+void StepRecorder::setStep(int index, const QString& step)
+{
+    if (index >= 0 && index < m_steps.size()) {
+        m_steps[index] = step;
+        save();
+        emit stepsChanged();
+    }
+}
+
+void StepRecorder::insertStep(int index, const QString& step)
+{
+    writePending();
+    m_steps.insert(qBound(0, index, int(m_steps.size())), step);
+    save();
+    emit stepsChanged();
+}
+
+void StepRecorder::removeStep(int index)
+{
+    if (index >= 0 && index < m_steps.size()) {
+        m_steps.removeAt(index);
+        save();
+        emit stepsChanged();
+    }
+}
+
+void StepRecorder::moveStep(int from, int to)
+{
+    if (from >= 0 && from < m_steps.size() && to >= 0 && to < m_steps.size()) {
+        m_steps.move(from, to);
+        save();
+        emit stepsChanged();
+    }
+}
+
+// shot 01, shot 02 and so on, by the shots in the steps so far
+void StepRecorder::addShot()
+{
+    int count = 0;
+    for (const QString& step : std::as_const(m_steps)) {
+        if (step.startsWith("shot ")) {
+            count++;
+        }
+    }
+    add(QString("shot %1").arg(count + 1, 2, 10, QLatin1Char('0')));
+}
+
+void StepRecorder::startPick(const QString& command)
+{
+    m_picking = command;
+    m_choices.clear();
+    emit pickingChanged();
+    emit choicesChanged();
+}
+
+void StepRecorder::cancelPick()
+{
+    m_picking.clear();
+    m_choices.clear();
+    emit pickingChanged();
+    emit choicesChanged();
+}
+
+void StepRecorder::choose(int index)
+{
+    if (index >= 0 && index < m_choices.size()) {
+        add(m_choices.at(index));
+    }
+    cancelPick();
+}
+
+// All visible items at the position, the top and inner ones first.
+static void itemsAt(QQuickItem* parent, const QPointF& scenePosition, QList<QQuickItem*>* items)
+{
+    const QList<QQuickItem*> children = parent->childItems();
+    for (int i = children.size() - 1; i >= 0; i--) {
+        QQuickItem* child = children.at(i);
+        if (!child->isVisible()) {
+            continue;
+        }
+        // A child can stick out of its parent.
+        itemsAt(child, scenePosition, items);
+        if (child->contains(child->mapFromScene(scenePosition))) {
+            items->append(child);
+        }
+    }
+}
+
+// The named items at the position become the choices: for each, the conditions that hold now.
+void StepRecorder::pick(QQuickWindow* window, const QPointF& position)
+{
+    const QString command = m_picking;
+    m_picking.clear();
+    m_choices.clear();
+    QList<QQuickItem*> items;
+    itemsAt(window->contentItem(), position, &items);
+    QStringList names;
+    for (QQuickItem* item : std::as_const(items)) {
+        const QString name = appName(item);
+        if (name.isEmpty() || names.contains(name) || TestSteps::findVisibleItem(window->contentItem(), name) != item) {
+            continue;
+        }
+        names.append(name);
+        for (const QString& condition : conditions(itemOrPopup(item), name)) {
+            m_choices.append(command + " " + condition);
+        }
+    }
+    if (m_choices.isEmpty()) {
+        // An item with no name: the window is ready at least.
+        m_choices.append(command + " __window.visible");
+    }
+    emit pickingChanged();
+    emit choicesChanged();
+}
+
+// A value as a JavaScript literal; empty when it has no simple one.
+static QString literal(const QVariant& value)
+{
+    const QMetaType type = value.metaType();
+    if (type.flags() & QMetaType::IsEnumeration) {
+        return QString::number(value.toInt());
+    }
+    switch (type.id()) {
+    case QMetaType::Bool:
+        return value.toBool() ? "true" : "false";
+    case QMetaType::Int:
+    case QMetaType::UInt:
+    case QMetaType::LongLong:
+    case QMetaType::ULongLong:
+    case QMetaType::Double:
+    case QMetaType::Float:
+        return QString::number(value.toDouble());
+    case QMetaType::QString: {
+        QString text = value.toString();
+        text.replace("\\", "\\\\").replace("\"", "\\\"");
+        return text.contains(QLatin1Char('\n')) ? QString() : "\"" + text + "\"";
+    }
+    default:
+        return QString();
+    }
+}
+
+// Conditions that hold now. First the usual ones for a page or view that is ready, then the properties that the
+// item has beyond those of every item, with their values.
+QStringList StepRecorder::conditions(QObject* object, const QString& name)
+{
+    const QString item = QString("__steps.item(\"%1\")").arg(name);
+    QStringList result;
+    if (object->inherits("QQuickLoader") && object->property("status").toInt() == 1) {
+        result.append(item + ".status === Loader.Ready");
+    }
+    if (object->inherits("QQuickImageBase") && object->property("status").toInt() == 1) {
+        result.append(item + ".status === Image.Ready");
+    }
+    if (object->inherits("QQuickStackView") && !object->property("busy").toBool()) {
+        result.append("!" + item + ".busy");
+    }
+    result.append(item + ".visible");
+    const QMetaObject* meta = object->metaObject();
+    const int first = object->inherits("QQuickItem") ? QQuickItem::staticMetaObject.propertyCount() : 1;
+    for (int i = first; i < meta->propertyCount(); i++) {
+        const QMetaProperty property = meta->property(i);
+        const QString value = literal(property.read(object));
+        if (property.isReadable() && !value.isEmpty() && !QString(property.name()).startsWith("__")) {
+            result.append(item + "." + property.name() + " === " + value);
+        }
+    }
+    return result;
 }
 
 void StepRecorder::writePending()
 {
     m_pendingTimer.stop();
     if (!m_typed.isEmpty()) {
-        m_out << "type " << m_typed << Qt::endl;
+        addStep("type " + m_typed);
         m_typed.clear();
     }
     if (m_wheelDelta != 0) {
-        m_out << "wheel " << qRound(m_wheelPosition.x()) << " " << qRound(m_wheelPosition.y()) << " " << m_wheelDelta
-              << (m_wheelCtrl ? " ctrl" : "") << Qt::endl;
+        addStep(QString("wheel %1 %2 %3%4")
+                    .arg(qRound(m_wheelPosition.x()))
+                    .arg(qRound(m_wheelPosition.y()))
+                    .arg(m_wheelDelta)
+                    .arg(m_wheelCtrl ? " ctrl" : ""));
         m_wheelDelta = 0;
     }
 }

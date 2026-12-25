@@ -4,6 +4,8 @@ find_package(Qt6 6.10 REQUIRED COMPONENTS Gui GuiPrivate Quick)
 # preloaded library.
 add_library(teststeps STATIC steprecorder.cpp steprecorder.h teststeps.cpp teststeps.h)
 target_include_directories(teststeps PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+# The window of the recorder; its hits are left out of the hits files.
+qt_add_resources(teststeps "recorder-panel" PREFIX "/coverage-quest" FILES RecorderPanel.qml)
 target_link_libraries(teststeps PUBLIC Qt6::Quick PRIVATE Qt6::GuiPrivate Qt6::QmlPrivate)
 set_target_properties(teststeps PROPERTIES
     POSITION_INDEPENDENT_CODE ON
