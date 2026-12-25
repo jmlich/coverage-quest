@@ -46,6 +46,8 @@ int main(int argc, char* argv[])
 
     // Two fingers at 100 350: 40 apart, past the drag threshold to 64, then to 128, as the pinch step does
     QPointingDevice* touchScreen = QTest::createTouchDevice();
+    // The app deletes it at the end; QTest leaves that to the caller.
+    touchScreen->setParent(&app);
     QTest::touchEvent(window, touchScreen).press(0, QPoint(80, 350), window).press(1, QPoint(120, 350), window);
     for (int i = 0; i <= 10; i++) {
         QTest::qWait(30);
