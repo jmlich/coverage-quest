@@ -124,7 +124,8 @@ An app built with `-fsanitize=address` runs under `coverage-quest` as it is. The
 `coverage-quest --steps FILE APP` runs the steps of a plain text file on the first window of the app: click, type,
 wait for a condition, check a value, save a screenshot, run a command. Then the app quits with exit code 0, or 1 when
 a step failed.
-`coverage-quest --record FILE APP` writes such a file while you use the app.
+`coverage-quest --record FILE APP` writes such a file while you use the app. `--junit FILE` writes the result as
+JUnit XML.
 The counter example has a [steps file](examples/counter/tests/steps/counter.steps) to try. See
 [doc/steps.md](doc/steps.md).
 

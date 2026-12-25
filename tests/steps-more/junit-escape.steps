@@ -1,0 +1,2 @@
+# A failed step with the special characters of XML: the JUnit file escapes them.
+expect "<a & 'b'>" === "c"

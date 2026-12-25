@@ -4,6 +4,7 @@
 #ifndef TESTSTEPS_H
 #define TESTSTEPS_H
 
+#include <QDateTime>
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QList>
@@ -22,6 +23,7 @@ class QQuickWindow;
 // Scripted UI test of a QML app. The steps run one after another; then the app quits with 0, or with 1 at the first
 // failed step. Screenshots go to outputDir (default: the current directory). See doc/steps.md.
 // When the window is hidden or deleted (a splash screen), the steps go on in another visible Qt Quick window.
+// When COVERAGE_QUEST_JUNIT names a file, the result is also written there as JUnit XML: one test case.
 //
 // One step per line; empty lines and lines starting with # are ignored. Expressions are QML expressions evaluated
 // in the context of the root object: the window itself when QML created it, else the QML item in the window (a
@@ -70,6 +72,8 @@ private:
     void stepDone();
     void pass();
     void fail(const QString& reason);
+    QString currentStep() const;
+    void writeJUnit(const QString& failure);
     void poll(const QString& command, const QString& argument);
     bool evaluate(const QString& expression, QVariant* value, QString* error);
     bool isTrue(const QVariant& value);
@@ -95,6 +99,11 @@ private:
     QString m_lastError;
     ulong m_timestamp = 0;
     QTextStream m_out;
+    // A copy of the output, for the JUnit file
+    QByteArray m_log;
+    QString m_junitFile;
+    QDateTime m_startTime;
+    QElapsedTimer m_runTimer;
     bool m_lastStepDone = false;
     // PASS or FAIL is printed
     bool m_finished = false;

@@ -23,6 +23,7 @@
 #include <QTimer>
 #include <QTouchEvent>
 #include <QWheelEvent>
+#include <QXmlStreamWriter>
 #include <qpa/qwindowsysteminterface.h>
 #include <QtQml/private/qqmlcontextdata_p.h>
 
@@ -33,6 +34,30 @@ static const int dragSteps = 10;
 static const int commandTimeout = 60000;
 static const int commandErrorLines = 3;
 
+// Writes the output of the steps to stdout and keeps a copy for the JUnit file.
+class LogDevice : public QIODevice {
+public:
+    LogDevice(QByteArray* copy, QObject* parent)
+        : QIODevice(parent)
+        , m_copy(copy)
+    {
+        open(QIODevice::WriteOnly);
+    }
+
+protected:
+    qint64 readData(char*, qint64) override { return -1; }
+    qint64 writeData(const char* data, qint64 size) override
+    {
+        m_copy->append(data, size);
+        fwrite(data, 1, size, stdout);
+        fflush(stdout);
+        return size;
+    }
+
+private:
+    QByteArray* m_copy;
+};
+
 TestSteps::TestSteps(QQuickWindow* window, const QString& stepsFile, const QString& outputDir,
     const QString& shotCommand)
     // Not a child of the window: a splash window may be deleted before the steps end.
@@ -41,8 +66,11 @@ TestSteps::TestSteps(QQuickWindow* window, const QString& stepsFile, const QStri
     , m_stepsFile(stepsFile)
     , m_outputDir(outputDir.isEmpty() ? QDir::currentPath() : outputDir)
     , m_shotCommand(shotCommand)
-    , m_out(stdout)
+    , m_out(new LogDevice(&m_log, this))
+    , m_junitFile(qEnvironmentVariable("COVERAGE_QUEST_JUNIT"))
+    , m_startTime(QDateTime::currentDateTime())
 {
+    m_runTimer.start();
     // The window may be still empty here: QML fills it before the event loop runs. QCoreApplication::exit() also
     // works only in a running event loop.
     QTimer::singleShot(0, this, &TestSteps::start);
@@ -74,6 +102,7 @@ void TestSteps::quitBeforeEnd()
 {
     m_finished = true;
     m_out << "test steps: FAILED: the app quit before the last step" << Qt::endl;
+    writeJUnit(currentStep() + "the app quit before the last step");
 }
 
 void TestSteps::start()
@@ -373,6 +402,7 @@ void TestSteps::pass()
 {
     m_finished = true;
     m_out << "test steps: PASS" << Qt::endl;
+    writeJUnit(QString());
     QCoreApplication::exit(0);
 }
 
@@ -381,7 +411,61 @@ void TestSteps::fail(const QString& reason)
     m_finished = true;
     m_out << "  FAILED: " << reason << Qt::endl;
     m_out << "test steps: FAIL" << Qt::endl;
+    writeJUnit(currentStep() + reason);
     QCoreApplication::exit(1);
+}
+
+// "step 15: expect counter.value === 2: ", the step that runs or ran last, or nothing before the first step
+QString TestSteps::currentStep() const
+{
+    if (m_index == 0) {
+        return QString();
+    }
+    return "step " + QString::number(m_index) + ": " + m_lines.at(m_index - 1).trimmed() + ": ";
+}
+
+// Writes the result to the JUnit XML file of COVERAGE_QUEST_JUNIT: one test case named after the steps file. An
+// empty failure means that the steps passed.
+void TestSteps::writeJUnit(const QString& failure)
+{
+    if (m_junitFile.isEmpty()) {
+        return;
+    }
+    QDir().mkpath(QFileInfo(m_junitFile).absolutePath());
+    QFile file(m_junitFile);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        m_out << "test steps: cannot write " << m_junitFile << Qt::endl;
+        return;
+    }
+    const QString time = QString::number(m_runTimer.elapsed() / 1000.0, 'f', 3);
+    const QString failures = failure.isEmpty() ? "0" : "1";
+
+    QXmlStreamWriter xml(&file);
+    xml.setAutoFormatting(true);
+    xml.writeStartDocument();
+    xml.writeStartElement("testsuite");
+    xml.writeAttribute("name", "coverage-quest steps");
+    xml.writeAttribute("tests", "1");
+    xml.writeAttribute("failures", failures);
+    xml.writeAttribute("errors", "0");
+    xml.writeAttribute("skipped", "0");
+    xml.writeAttribute("time", time);
+    xml.writeAttribute("timestamp", m_startTime.toString(Qt::ISODate));
+
+    xml.writeStartElement("testcase");
+    xml.writeAttribute("name", QFileInfo(m_stepsFile).completeBaseName());
+    xml.writeAttribute("classname", QCoreApplication::applicationName());
+    xml.writeAttribute("file", m_stepsFile);
+    xml.writeAttribute("time", time);
+    if (!failure.isEmpty()) {
+        xml.writeStartElement("failure");
+        xml.writeAttribute("message", failure);
+        xml.writeEndElement();
+    }
+    xml.writeTextElement("system-out", QString::fromUtf8(m_log));
+    xml.writeEndElement();
+    xml.writeEndElement();
+    xml.writeEndDocument();
 }
 
 // Checks the condition of waitfor or click again every pollInterval until it holds or the timeout runs out.

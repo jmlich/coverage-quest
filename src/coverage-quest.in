@@ -1,17 +1,18 @@
 #!/bin/bash
 # Runs an app with QML line coverage, like valgrind runs an app with its checks.
-# Usage: coverage-quest [--hits DIR] [--steps FILE] [--shots DIR] [--record FILE] APP [ARGS...]
+# Usage: coverage-quest [--hits DIR] [--steps FILE] [--shots DIR] [--junit FILE] [--record FILE] APP [ARGS...]
 # Each QML engine of the app writes the lines it ran to DIR/APP-PID-N-RANDOM.hits (default: the folder of an outer
 # coverage-quest call, for example around ctest, or else ./coverage-quest-hits).
 # The files add up over many runs, as gcov .gcda files do; coverage-quest-report reads them all.
 # With --steps, the app runs the UI test steps of FILE on its first window and quits (doc/steps.md); shot steps save
-# their pictures in the --shots folder (default: the current folder).
+# their pictures in the --shots folder (default: the current folder). --junit writes the result as JUnit XML too.
 # With --record, the clicks and keys of the user in the app are written to FILE as steps, for --steps.
 # Put valgrind inside: coverage-quest valgrind APP. Around the script, valgrind checks only bash.
 set -u
 
 function usage() {
-    echo "Usage: coverage-quest [--hits DIR] [--steps FILE] [--shots DIR] [--record FILE] APP [ARGS...]" >&2
+    echo "Usage: coverage-quest [--hits DIR] [--steps FILE] [--shots DIR] [--junit FILE] [--record FILE]" \
+        "APP [ARGS...]" >&2
     exit 2
 }
 
@@ -26,6 +27,10 @@ while [ $# -ge 1 ]; do
         [ $# -ge 2 ] || usage
         # -m: a path in a missing folder stays a path, and the app reports that it cannot open it
         export COVERAGE_QUEST_STEPS=$(readlink -m "$2")
+        ;;
+    --junit)
+        [ $# -ge 2 ] || usage
+        export COVERAGE_QUEST_JUNIT=$(readlink -m "$2")
         ;;
     --record)
         [ $# -ge 2 ] || usage

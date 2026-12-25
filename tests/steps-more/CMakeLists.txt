@@ -107,6 +107,35 @@ add_steps_check(more-quit-last 0 "test steps: PASS"
 add_steps_check(more-dialog-open 0 "test steps: PASS"
     ${CMAKE_CURRENT_SOURCE_DIR}/dialog-open.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/dialog-open.qml)
 
+# JUnit XML: add_junit_check(NAME EXIT STEPS REGEX) runs the steps on steps.qml with --junit and checks the file.
+find_program(XMLLINT xmllint)
+function(add_junit_check NAME EXIT STEPS REGEX)
+    set(JUNIT ${CMAKE_CURRENT_BINARY_DIR}/junit/${NAME}.xml)
+    add_test(NAME ${NAME}
+        COMMAND ${CMAKE_COMMAND} -DEXIT=${EXIT} -DMAX_SECONDS=15 -DJUNIT=${JUNIT} -DJUNIT_REGEX=${REGEX}
+            -DXMLLINT=${XMLLINT} -P ${CMAKE_CURRENT_SOURCE_DIR}/runcheck.cmake --
+            ${COVERAGE_QUEST} --hits ${HITS} --steps ${STEPS} --shots ${SHOTS} --junit ${JUNIT}
+            ${PLAINAPP} ${STEPS_QML})
+    set_tests_properties(${NAME} PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8"
+        TIMEOUT 30)
+endfunction()
+string(CONCAT JUNIT_PASS
+    "<testsuite name=\"coverage-quest steps\" tests=\"1\" failures=\"0\"[^>]*>[^<]*"
+    "<testcase name=\"steps-pass\" classname=\"plainapp\" file=\"[^\"]*steps-pass.steps\" time=\"[0-9.]+\">[^<]*"
+    "<system-out>[^<]*\n  saved [^<]*test steps: PASS\n</system-out>")
+add_junit_check(more-junit-pass 0 ${CMAKE_CURRENT_SOURCE_DIR}/../steps/steps-pass.steps ${JUNIT_PASS})
+# The failed step, with the special characters of XML escaped. A dot stands for the semicolon of an entity: a
+# semicolon splits a CMake argument.
+string(CONCAT JUNIT_ESCAPE
+    "failures=\"1\".*<failure message=\"step 2: expect &quot.&lt.a &amp. 'b'&gt.&quot. === &quot.c&quot.: "
+    "expected true: [^\"]* is false\"/>.*<system-out>[^<]*step 2: expect &quot.&lt.a &amp.")
+add_junit_check(more-junit-escape 1 ${CMAKE_CURRENT_SOURCE_DIR}/junit-escape.steps ${JUNIT_ESCAPE})
+add_junit_check(more-junit-quit-early 1 ${CMAKE_CURRENT_SOURCE_DIR}/quit-early.steps
+    "<failure message=\"step [23]: [^\"]*: the app quit before the last step\"/>")
+add_junit_check(more-junit-missing-file 1 ${CMAKE_CURRENT_SOURCE_DIR}/no-such.steps
+    "<testcase name=\"no-such\"[^>]*>[^<]*<failure message=\"cannot open [^\"]*/no-such.steps\"/>")
+
 # 5. Screenshots: not black, not empty, the size of the window
 add_test(NAME more-shots-not-empty
     COMMAND shotcheck 400 500 ${SHOTS}/01-combo-open.png ${SHOTS}/02-dialog.png ${SHOTS}/03-second.png

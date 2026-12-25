@@ -37,7 +37,8 @@ set_target_properties(coverage-quest-preload PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${COVERAGE_QUEST_LIBDIR}
 )
 
-# The command, like valgrind: coverage-quest [--hits DIR] [--steps FILE] [--shots DIR] [--record FILE] APP [ARGS...]
+# The command, like valgrind: coverage-quest [--hits DIR] [--steps FILE] [--shots DIR] [--junit FILE] [--record FILE]
+# APP [ARGS...]
 configure_file(coverage-quest.in ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/coverage-quest @ONLY
     FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 

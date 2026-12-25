@@ -57,12 +57,15 @@ window. After the last step the app quits with exit code 0; at the first failed 
 reaches the shell only when `main()` of the app returns the value of `exec()`: `return app.exec();`.
 
 - `--shots DIR`: the folder for the screenshots; it is created when needed. Default: the current folder.
+- `--junit FILE`: also write the result as JUnit XML, for a CI or a test management tool such as Xray. The steps file
+  is one test case, named after the file. A failure names the step and its line number; the output of the steps is
+  in `<system-out>`. The file is written also when the app quits before the last step.
 - `QT_QPA_PLATFORM=offscreen`: no screen is needed, as in a CI. Leave it out to watch the steps in a window.
 - `COVERAGE_QUEST_SHOT_COMMAND`: a program that saves the screenshot instead of the app, for example the screenshot
   tool of a compositor. `shot` runs it with the path of the PNG file as its only argument. It must exit with 0.
 
-`--steps` and `--shots` set the variables `COVERAGE_QUEST_STEPS` and `COVERAGE_QUEST_SHOTS`, which you can also set
-yourself.
+`--steps`, `--shots` and `--junit` set the variables `COVERAGE_QUEST_STEPS`, `COVERAGE_QUEST_SHOTS` and
+`COVERAGE_QUEST_JUNIT`, which you can also set yourself.
 
 ## Run the steps in CTest
 
