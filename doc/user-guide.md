@@ -143,7 +143,8 @@ shot 02-two
 ```
 
 The app quits after the last step with exit code 0, or with 1 at the first step that fails. Then write a steps file
-for your app and add it to CTest. [steps.md](steps.md) has all steps, the CTest setup, how items are found and tips.
+for your app, or record one while you use the app: `coverage-quest --record my.steps APP`. Add it to CTest.
+[steps.md](steps.md) has all steps, the CTest setup, recording, how items are found and tips.
 
 ## 6. Read the report
 

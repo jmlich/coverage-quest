@@ -33,6 +33,8 @@ coverage-quest --steps examples/counter/tests/steps/counter.steps --shots shots 
 The app clicks through the steps and quits. It prints each step and `test steps: PASS`, and saves three screenshots in
 `shots/`. To run it without a screen, as in a CI, set `QT_QPA_PLATFORM=offscreen`.
 
+To record your own steps, run `coverage-quest --record my.steps build-counter/counter`, click in the app and close it.
+
 ## The coverage report
 
 `coverage.sh` builds with gcov coverage, runs all tests and prints the report of C++, QML and JavaScript. It also

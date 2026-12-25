@@ -2,7 +2,8 @@
 
 A steps file is a UI test of the whole app: a plain text file of steps that click, type, check values and save
 screenshots. The steps run inside the unchanged app, so the test sees the real app with its real QML and models. Under
-`coverage-quest` the same run also gives the QML coverage, so you see which parts of the UI the test reached.
+`coverage-quest` the same run also gives the QML coverage, so you see which parts of the UI the test reached. Write
+the file by hand, or [record it](#record-the-steps) while you use the app.
 
 Unit tests (Qt Test, Qt Quick Test) load single components. The steps start the app as a user does, so they also
 cover `main.cpp`, the main QML file and the way the parts work together. Use the steps for:
@@ -82,6 +83,57 @@ endif()
 `PASS_REGULAR_EXPRESSION` catches an app that ends before the last step with exit code 0, for example by
 `Qt.exit(0)`. When the app quits early with `Qt.quit()`, it prints
 `test steps: FAILED: the app quit before the last step` and exits with 1.
+
+## Record the steps
+
+To write a steps file by using the app, record it, then use the app and close it:
+
+```bash
+coverage-quest --record my.steps build-counter/counter
+```
+
+Each click and key becomes a step. In the counter demo, six clicks on **+** and one on **Reset** give:
+
+```
+# Recorded by coverage-quest --record. Add expect lines, then replay it with --steps (doc/steps.md).
+size 320 200
+click incrementButton
+click incrementButton
+click incrementButton
+click incrementButton
+click incrementButton
+click incrementButton
+click resetButton
+```
+
+| You do | The step |
+|---|---|
+| click an item with an id or objectName | `click NAME` |
+| click anything else | `tap X Y` |
+| press longer than the press-and-hold time (800 ms) | `hold X Y MS` |
+| press, move, release | `drag X1 Y1 X2 Y2` |
+| type text | `type TEXT` |
+| press one of the keys of `key` | `key NAME` |
+| wait more than one second | `wait 1000` |
+
+A recording checks nothing. Add `expect` and `waitfor` lines where the app must be in a known state, then replay
+the file with `--steps`.
+
+`click NAME` clicks the middle of the item, so the recorder writes it only when that hits the same place:
+
+- The name is from the QML of the app. Ids inside Qt Quick Controls styles don't count.
+- `click` finds the same item by the name: a second item with the same id, as in a delegate, gives `tap`.
+- The press was in the middle half of the item. A press near the edge of a wide item, such as a slider, gives `tap`.
+
+`tap`, `hold`, and `drag` use window coordinates, so they break when the layout changes. Give an id to the items you
+click often.
+
+Not recorded: the right and middle mouse buttons, the mouse wheel, touch, and keys with Ctrl, Alt, or Meta. Keys that
+`key` doesn't know become a comment, for example `# not recorded: the key Tab`. Spaces at the start or end of the
+typed text are lost, because the steps file trims its lines.
+
+`--record` sets the variable `COVERAGE_QUEST_RECORD`. With `--steps` too, the recorder writes what the steps do; the
+tests of coverage-quest use that.
 
 ## The steps file
 
