@@ -150,7 +150,17 @@ if(Python3_FOUND)
             ${JUNIT_DIR}/more-junit-pass.xml ${JUNIT_DIR}/more-junit-escape.xml ${JUNIT_DIR}/more-junit-control.xml)
     set_tests_properties(more-junit-summary PROPERTIES
         DEPENDS "more-junit-pass;more-junit-escape;more-junit-control"
-        ENVIRONMENT "GITHUB_STEP_SUMMARY=")
+        ENVIRONMENT "GITHUB_STEP_SUMMARY=;GITHUB_ACTIONS=")
+    # In GitHub Actions a failed test is also an error annotation, with the end of its output on escaped lines.
+    add_test(NAME more-junit-annotation
+        COMMAND ${CMAKE_COMMAND} -DEXIT=0
+            "-DOUTPUT=::error title=plainapp / junit-escape::step 2: expect [^\n]*%0Atest steps: "
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/runcheck.cmake --
+            ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/.github/scripts/junit-summary.py
+            ${JUNIT_DIR}/more-junit-escape.xml)
+    set_tests_properties(more-junit-annotation PROPERTIES
+        DEPENDS more-junit-escape
+        ENVIRONMENT "GITHUB_STEP_SUMMARY=${CMAKE_CURRENT_BINARY_DIR}/junit/summary.md;GITHUB_ACTIONS=true")
 endif()
 
 # 5. Screenshots: not black, not empty, the size of the window

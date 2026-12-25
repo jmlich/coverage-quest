@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # Writes a Markdown summary of JUnit XML files (from ctest --output-junit and coverage-quest --junit): one row per
 # file, then the failed tests with their messages. It goes to $GITHUB_STEP_SUMMARY, or to stdout outside GitHub.
+# In GitHub Actions each failed test is also an error annotation with the end of its output: annotations show in
+# pull requests and can be read without the rights that the logs need.
 # Usage: junit-summary.py [--title TITLE] FILE...
 # A missing file is skipped, so the step can run after a failed build; the exit code is always 0.
 import html
@@ -22,6 +24,15 @@ def failure_message(testcase, failure):
         if output:
             message = (message + ": " if message else "") + output[-1]
     return message
+
+
+def annotation(name, testcase, message):
+    output = testcase.findtext("system-out", default="").strip().splitlines()
+    text = "\n".join([message] + output[-10:])
+    # The escapes of the workflow commands
+    def escape(value):
+        return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    return "::error title=" + escape(name).replace(":", "%3A").replace(",", "%2C") + "::" + escape(text)
 
 
 def main():
@@ -58,6 +69,8 @@ def main():
                     if testcase.get("classname", name) != name:
                         name = testcase.get("classname") + " / " + name
                     failed.append((name, failure_message(testcase, failure)))
+                    if os.environ.get("GITHUB_ACTIONS"):
+                        print(annotation(name, testcase, failed[-1][1]))
                 elif testcase.find("skipped") is not None or testcase.get("status") == "disabled":
                     skipped += 1
             passed = tests - failures - skipped
