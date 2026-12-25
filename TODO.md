@@ -38,7 +38,7 @@ Everything that was asked for and is not done yet. Not in order of priority.
       `--steps FILE` replays it (spec R6: scenarios are written by hand, recorded, or generated).
 - [ ] Interactive recorder: define all steps while using the app, also waitfor (a page is loaded), expect, shot and
       zoom; the runner needs zoom steps too. The steps are shown in a list view; insert, remove and edit each step
-      and its arguments by hand.
+      and its arguments by hand. Replay recorded steps interactively: step by step, see where it fails, fix the step.
 
 ## Documentation
 
