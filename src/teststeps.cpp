@@ -98,6 +98,28 @@ bool TestSteps::eventFilter(QObject* watched, QEvent* event)
     return true;
 }
 
+TestSteps::TestSteps(QQuickWindow* window, QObject* parent)
+    : QObject(parent)
+    , m_window(window)
+    , m_outputDir(QDir::currentPath())
+    , m_out(new LogDevice(&m_log, this))
+    , m_interactive(true)
+{
+}
+
+void TestSteps::runLine(const QString& line, const QString& stepsFile)
+{
+    m_stepsFile = stepsFile;
+    m_outputDir = QFileInfo(stepsFile).absolutePath();
+    m_lines = QStringList { line };
+    m_index = 0;
+    if (!m_rootObject && (!m_window || !useWindow(m_window))) {
+        fail("no QML root object in the window");
+        return;
+    }
+    runNextStep();
+}
+
 void TestSteps::quitBeforeEnd()
 {
     m_finished = true;
@@ -400,6 +422,10 @@ void TestSteps::stepDone()
 
 void TestSteps::pass()
 {
+    if (m_interactive) {
+        emit lineDone(true, QString());
+        return;
+    }
     m_finished = true;
     m_out << "test steps: PASS" << Qt::endl;
     writeJUnit(QString());
@@ -408,6 +434,11 @@ void TestSteps::pass()
 
 void TestSteps::fail(const QString& reason)
 {
+    if (m_interactive) {
+        m_out << "  FAILED: " << reason << Qt::endl;
+        emit lineDone(false, reason);
+        return;
+    }
     m_finished = true;
     m_out << "  FAILED: " << reason << Qt::endl;
     m_out << "test steps: FAIL" << Qt::endl;

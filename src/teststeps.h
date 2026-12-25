@@ -54,11 +54,20 @@ class TestSteps : public QObject {
     Q_OBJECT
 public:
     TestSteps(QQuickWindow* window, const QString& stepsFile, const QString& outputDir, const QString& shotCommand);
+    // Interactive, for the recorder window: runs one line at a time with runLine(), does not read a file, does not quit
+    // the app, and gives each result by lineDone().
+    TestSteps(QQuickWindow* window, QObject* parent);
+    // Runs one step; a comment or an empty line is done at once. Commands of run steps start in the folder of
+    // stepsFile.
+    void runLine(const QString& line, const QString& stepsFile);
 
     Q_INVOKABLE QQuickItem* item(const QString& name);
     bool eventFilter(QObject* watched, QEvent* event) override;
     // The first visible item below parent with this id or objectName, as click finds it
     static QQuickItem* findVisibleItem(QQuickItem* parent, const QString& name);
+
+signals:
+    void lineDone(bool ok, const QString& message);
 
 private:
     void start();
@@ -107,6 +116,7 @@ private:
     bool m_lastStepDone = false;
     // PASS or FAIL is printed
     bool m_finished = false;
+    bool m_interactive = false;
     // The stderr lines of the command of run, for the message when it fails
     QStringList m_commandErrors;
 };
