@@ -1,0 +1,4 @@
+# The event loop runs during run: the timer of run.qml goes on counting while the command sleeps.
+js root.before = root.ticks
+run sleep 1
+expect root.ticks - root.before >= 10

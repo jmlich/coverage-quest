@@ -1,0 +1,3 @@
+# run fails at an exit code other than 0 and shows the end of stderr
+run echo first >&2; echo some error >&2; exit 3
+expect false

@@ -6,6 +6,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QImage>
 #include <QJSEngine>
@@ -29,6 +30,8 @@ static const int pollInterval = 50;
 static const int defaultTimeout = 5000;
 static const int defaultHoldTime = 1500;
 static const int dragSteps = 10;
+static const int commandTimeout = 60000;
+static const int commandErrorLines = 3;
 
 TestSteps::TestSteps(QQuickWindow* window, const QString& stepsFile, const QString& outputDir,
     const QString& shotCommand)
@@ -353,6 +356,8 @@ void TestSteps::runStep(const QString& command, const QString& argument)
         } else {
             fail("cannot save " + path);
         }
+    } else if (command == "run") {
+        runCommand(argument);
     } else {
         fail("unknown step: " + command);
     }
@@ -636,4 +641,74 @@ void TestSteps::pinch(const QPointF& center, double scale, int event)
     QTimer::singleShot(30, this, [this, center, scale, event]() {
         pinch(center, scale, event + 1);
     });
+}
+
+// Runs command with bash in the folder of the steps file, so that "run ./prepare.sh" finds a script next to it. The
+// event loop goes on, so the app keeps drawing. The step is done when the command exits with 0.
+void TestSteps::runCommand(const QString& command)
+{
+    if (command.isEmpty()) {
+        fail("run needs COMMAND");
+        return;
+    }
+    m_commandErrors.clear();
+    QProcess* process = new QProcess(this);
+    process->setWorkingDirectory(QFileInfo(m_stepsFile).absolutePath());
+    connect(process, &QProcess::readyReadStandardOutput, this, [this, process]() {
+        printCommandOutput(process, QProcess::StandardOutput, false);
+    });
+    connect(process, &QProcess::readyReadStandardError, this, [this, process]() {
+        printCommandOutput(process, QProcess::StandardError, false);
+    });
+    connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError error) {
+        // finished() does not come after a failed start.
+        if (error == QProcess::FailedToStart && !m_finished) {
+            fail("cannot start /bin/bash: " + process->errorString());
+            process->deleteLater();
+        }
+    });
+    connect(process, &QProcess::finished, this, [this, process](int exitCode, QProcess::ExitStatus status) {
+        printCommandOutput(process, QProcess::StandardOutput, true);
+        printCommandOutput(process, QProcess::StandardError, true);
+        process->deleteLater();
+        if (m_finished) {
+            return;
+        }
+        QString errors = "no stderr";
+        if (!m_commandErrors.isEmpty()) {
+            const int first = qMax(0, m_commandErrors.size() - commandErrorLines);
+            errors = "stderr ends with: " + m_commandErrors.mid(first).join(" | ");
+        }
+        if (status == QProcess::CrashExit) {
+            fail("the command crashed; " + errors);
+        } else if (exitCode != 0) {
+            fail("the command ended with exit code " + QString::number(exitCode) + "; " + errors);
+        } else {
+            stepDone();
+        }
+    });
+    // A timer of the process: it ends with the process.
+    QTimer::singleShot(commandTimeout, process, [this, process]() {
+        fail("timeout after " + QString::number(commandTimeout / 1000) + " s");
+        process->kill();
+        process->waitForFinished(1000);
+    });
+    process->start("/bin/bash", QStringList { "-c", command });
+}
+
+// Prints the complete lines of one output channel of the command, indented as the other step output; with all, also
+// the last line without a newline. Keeps the stderr lines for the message of a failure.
+void TestSteps::printCommandOutput(QProcess* process, QProcess::ProcessChannel channel, bool all)
+{
+    process->setReadChannel(channel);
+    while (process->canReadLine() || (all && process->bytesAvailable() > 0)) {
+        QString line = QString::fromLocal8Bit(process->readLine());
+        if (line.endsWith(QLatin1Char('\n'))) {
+            line.chop(1);
+        }
+        m_out << "  " << line << Qt::endl;
+        if (channel == QProcess::StandardError) {
+            m_commandErrors.append(line);
+        }
+    }
 }

@@ -167,3 +167,19 @@ add_steps_check(more-keys-lowercase 1 "FAILED: unknown key: return"
     ${CMAKE_CURRENT_SOURCE_DIR}/keys-lowercase.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/keys.qml)
 add_steps_check(more-no-focus 1 "FAILED: no item has active focus"
     ${CMAKE_CURRENT_SOURCE_DIR}/no-focus.steps ${VIEWAPP} ${CMAKE_CURRENT_SOURCE_DIR}/view.qml)
+
+# 7. run: an external command
+add_steps_check(more-run-pass 0
+    "  out-line\n[^\n]*\n  err-line\n.*  PIPED\n.*  script in the steps folder\n.*test steps: PASS"
+    ${CMAKE_CURRENT_SOURCE_DIR}/run-pass.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-run-exit-code 1
+    "FAILED: the command ended with exit code 3; stderr ends with: first \\| some error\n"
+    ${CMAKE_CURRENT_SOURCE_DIR}/run-exit-code.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-run-not-found 1 "FAILED: the command ended with exit code 127; stderr ends with: [^\n]*not found"
+    ${CMAKE_CURRENT_SOURCE_DIR}/run-not-found.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-run-crash 1 "FAILED: the command crashed; no stderr"
+    ${CMAKE_CURRENT_SOURCE_DIR}/run-crash.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-run-empty 1 "FAILED: run needs COMMAND"
+    ${CMAKE_CURRENT_SOURCE_DIR}/run-empty.steps ${PLAINAPP} ${STEPS_QML})
+add_steps_check(more-run-app-alive 0 "test steps: PASS"
+    ${CMAKE_CURRENT_SOURCE_DIR}/run-app-alive.steps ${PLAINAPP} ${CMAKE_CURRENT_SOURCE_DIR}/run.qml)

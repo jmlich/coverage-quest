@@ -1,0 +1,2 @@
+# run fails when the command crashes
+run kill -SEGV $$

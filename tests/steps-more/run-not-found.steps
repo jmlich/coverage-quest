@@ -1,0 +1,2 @@
+# run fails when bash does not find the command
+run no-such-command-for-run

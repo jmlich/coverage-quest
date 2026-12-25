@@ -10,6 +10,7 @@
 #include <QObject>
 #include <QPointF>
 #include <QPointer>
+#include <QProcess>
 #include <QStringList>
 #include <QTextStream>
 #include <QVariant>
@@ -45,6 +46,8 @@ class QQuickWindow;
 //   key NAME                    send one key: Return, Backspace, Escape, Left, Right, Up or Down
 //   shot NAME                   save the window to outputDir/NAME.png; with a shotCommand, run that program with
 //                               the path instead, e.g. a compositor screenshot
+//   run COMMAND                 run COMMAND with /bin/bash -c in the folder of the steps file; fail when it does not
+//                               exit with 0 within 60 s. The app keeps running meanwhile
 class TestSteps : public QObject {
     Q_OBJECT
 public:
@@ -77,6 +80,8 @@ private:
     bool sendKey(int key, const QString& text);
     void wheel(const QPointF& position, int delta, Qt::KeyboardModifiers modifiers);
     void pinch(const QPointF& center, double scale, int event);
+    void runCommand(const QString& command);
+    void printCommandOutput(QProcess* process, QProcess::ProcessChannel channel, bool all);
 
     QPointer<QQuickWindow> m_window;
     QPointer<QObject> m_rootObject;
@@ -93,6 +98,8 @@ private:
     bool m_lastStepDone = false;
     // PASS or FAIL is printed
     bool m_finished = false;
+    // The stderr lines of the command of run, for the message when it fails
+    QStringList m_commandErrors;
 };
 
 #endif // TESTSTEPS_H

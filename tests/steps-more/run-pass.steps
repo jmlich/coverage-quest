@@ -1,0 +1,9 @@
+# run: a command in the folder of the steps file, with pipes, a script next to the steps file and the app's
+# environment; its stdout and stderr are printed
+run true
+run echo out-line
+run echo err-line >&2
+run echo piped | tr a-z A-Z
+run ./run-script.sh
+run test "$QT_QPA_PLATFORM" = offscreen
+expect root.clicks === 0
