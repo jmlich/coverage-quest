@@ -28,6 +28,9 @@ if(COVERAGE_QUEST_COVERAGE)
     if(COVERAGE_QUEST_VALGRIND)
         message(FATAL_ERROR "COVERAGE_QUEST_COVERAGE and COVERAGE_QUEST_VALGRIND need two build folders")
     endif()
+    # After ctest: BUILD_DIR/self-coverage/coverage.html
+    add_custom_target(coverage-report COMMAND ${PROJECT_SOURCE_DIR}/tools/self-coverage.sh ${CMAKE_BINARY_DIR}
+        USES_TERMINAL)
 endif()
 
 add_subdirectory(src)
