@@ -42,7 +42,8 @@ Everything that was asked for and is not done yet. Not in order of priority.
 - [x] The recorder window lists the step files of a folder to switch between them. One step file is one test scenario,
       as one test of Jira Xray.
 - [x] A step that runs an external command, e.g. a bash script that puts the OS into a known state.
-- [ ] Test results as JUnit XML (ctest and the steps); a summary of them in GitHub CI.
+- [x] Test results as JUnit XML (ctest and the steps): `--junit FILE` of the runner, `ctest --output-junit`.
+- [ ] A summary of the JUnit results in GitHub CI (job summary, artifacts): written, check it on the first GitHub run.
 - [ ] The tests of coverage-quest itself run under Valgrind and with ASan (the library, the report and the runner).
 - [x] i18n of the recorder window (qsTr, src/i18n, Czech).
 - [ ] i18n of the messages of the runner and the report, if testers need it; their logs are parsed by CI now.
