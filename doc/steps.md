@@ -112,6 +112,8 @@ click resetButton
 | click anything else | `tap X Y` |
 | press longer than the press-and-hold time (800 ms) | `hold X Y MS` |
 | press, move, release | `drag X1 Y1 X2 Y2` |
+| turn the mouse wheel, also with Ctrl | `wheel X Y DELTA [ctrl]` |
+| move two fingers apart or together | `pinch X Y SCALE` |
 | type text | `type TEXT` |
 | press one of the keys of `key` | `key NAME` |
 | wait more than one second | `wait 1000` |
@@ -128,7 +130,7 @@ the file with `--steps`.
 `tap`, `hold`, and `drag` use window coordinates, so they break when the layout changes. Give an id to the items you
 click often.
 
-Not recorded: the right and middle mouse buttons, the mouse wheel, touch, and keys with Ctrl, Alt, or Meta. Keys that
+Not recorded: the right and middle mouse buttons, touch with one or three fingers, and keys with Ctrl, Alt, or Meta. Keys that
 `key` doesn't know become a comment, for example `# not recorded: the key Tab`. Spaces at the start or end of the
 typed text are lost, because the steps file trims its lines.
 

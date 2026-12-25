@@ -1,5 +1,5 @@
 # Recorded by coverage-quest --record. Add expect lines, then replay it with --steps (doc/steps.md).
-size 400 300
+size 400 420
 click addButton
 click addButton
 tap 150 30
@@ -13,4 +13,7 @@ key Backspace
 type e
 key Return
 hold 260 130 1000
+pinch 100 350 2
+wheel 300 350 240 ctrl
+wheel 300 350 -120
 drag 200 280 200 170

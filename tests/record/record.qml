@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// An app to record: named and unnamed items, two items with the same id, a text field, a long press and a drag.
+// An app to record: named and unnamed items, two items with the same id, a text field, a long press, a drag, a pinch
+// and Ctrl+wheel.
 import QtQuick
 import QtQuick.Controls
 
@@ -13,9 +14,10 @@ Window {
     property real wideX: -1
     property string accepted: ""
     property bool held: false
+    property int wheelTurns: 0
 
     width: 400
-    height: 300
+    height: 420
     visible: true
 
     Button {
@@ -109,6 +111,31 @@ Window {
                 GradientStop { position: 0; color: "white" }
                 GradientStop { position: 1; color: "darkred" }
             }
+        }
+    }
+
+    Rectangle {
+        id: pinchRect
+        x: 10
+        y: 300
+        width: 180
+        height: 100
+        color: "steelblue"
+
+        PinchHandler {
+        }
+    }
+
+    Rectangle {
+        x: 210
+        y: 300
+        width: 180
+        height: 100
+        color: "seagreen"
+
+        WheelHandler {
+            acceptedModifiers: Qt.ControlModifier
+            onWheel: event => root.wheelTurns += event.angleDelta.y / 120
         }
     }
 }

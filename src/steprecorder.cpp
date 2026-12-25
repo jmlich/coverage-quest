@@ -9,11 +9,14 @@
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QKeySequence>
+#include <QLineF>
 #include <QMouseEvent>
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QStyleHints>
+#include <QTouchEvent>
+#include <QWheelEvent>
 
 // A longer pause becomes a wait step; the steps wait no longer than this either.
 static const int pauseTime = 1000;
@@ -32,11 +35,16 @@ StepRecorder::StepRecorder(QQuickWindow* window, const QString& stepsFile)
     m_out << "size " << window->width() << " " << window->height() << Qt::endl;
     m_idle.start();
 
-    m_typedTimer.setSingleShot(true);
-    m_typedTimer.setInterval(pauseTime);
-    connect(&m_typedTimer, &QTimer::timeout, this, &StepRecorder::writeTyped);
-    connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, &StepRecorder::writeTyped);
+    m_pendingTimer.setSingleShot(true);
+    m_pendingTimer.setInterval(pauseTime);
+    connect(&m_pendingTimer, &QTimer::timeout, this, &StepRecorder::writePending);
+    connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, &StepRecorder::writePending);
     QCoreApplication::instance()->installEventFilter(this);
+}
+
+StepRecorder::~StepRecorder()
+{
+    writePending();
 }
 
 bool StepRecorder::eventFilter(QObject* watched, QEvent* event)
@@ -45,6 +53,10 @@ bool StepRecorder::eventFilter(QObject* watched, QEvent* event)
     const QEvent::Type type = event->type();
     if (window && (type == QEvent::MouseButtonPress || type == QEvent::MouseButtonRelease)) {
         QMouseEvent* mouse = static_cast<QMouseEvent*>(event);
+        // Qt makes mouse events from touch that no one took; the touch is recorded instead.
+        if (mouse->device() && mouse->device()->type() == QInputDevice::DeviceType::TouchScreen) {
+            return false;
+        }
         if (mouse->button() == Qt::LeftButton && type == QEvent::MouseButtonPress) {
             mousePress(window, mouse->position());
         } else if (mouse->button() == Qt::LeftButton && m_pressed) {
@@ -52,6 +64,10 @@ bool StepRecorder::eventFilter(QObject* watched, QEvent* event)
         }
     } else if (window && type == QEvent::KeyPress) {
         keyPress(static_cast<QKeyEvent*>(event));
+    } else if (window && type == QEvent::Wheel) {
+        wheel(static_cast<QWheelEvent*>(event));
+    } else if (window && (type == QEvent::TouchBegin || type == QEvent::TouchUpdate || type == QEvent::TouchEnd)) {
+        touch(static_cast<QTouchEvent*>(event));
     } else if (m_pressed && type == QEvent::MouseButtonPress && qobject_cast<QQuickItem*>(watched)) {
         // The window passes the press on to the items under it until one takes it: the last one has it.
         m_pressItem = static_cast<QQuickItem*>(watched);
@@ -59,12 +75,18 @@ bool StepRecorder::eventFilter(QObject* watched, QEvent* event)
     return false;
 }
 
-void StepRecorder::mousePress(QQuickWindow* window, const QPointF& position)
+// Writes what is pending and a wait step after a pause, before a new step starts.
+void StepRecorder::writePause()
 {
-    writeTyped();
+    writePending();
     if (m_idle.elapsed() > pauseTime) {
         m_out << "wait " << pauseTime << Qt::endl;
     }
+}
+
+void StepRecorder::mousePress(QQuickWindow* window, const QPointF& position)
+{
+    writePause();
     m_pressed = true;
     m_pressPosition = position;
     m_pressTime.start();
@@ -161,16 +183,13 @@ void StepRecorder::keyPress(QKeyEvent* event)
     const bool printable = !characters.isEmpty() && QChar::isPrint(characters.first());
 
     if (name.isEmpty() && !shortcut && printable) {
-        if (m_typed.isEmpty() && m_idle.elapsed() > pauseTime) {
-            m_out << "wait " << pauseTime << Qt::endl;
+        if (m_typed.isEmpty()) {
+            writePause();
         }
         m_typed += text;
-        m_typedTimer.start();
+        m_pendingTimer.start();
     } else {
-        writeTyped();
-        if (m_idle.elapsed() > pauseTime) {
-            m_out << "wait " << pauseTime << Qt::endl;
-        }
+        writePause();
         if (!name.isEmpty() && !shortcut) {
             m_out << "key " << name << Qt::endl;
         } else {
@@ -181,11 +200,69 @@ void StepRecorder::keyPress(QKeyEvent* event)
     m_idle.start();
 }
 
-void StepRecorder::writeTyped()
+// Turns at one place with the same Ctrl add up to one step.
+void StepRecorder::wheel(QWheelEvent* event)
 {
-    m_typedTimer.stop();
+    const int delta = event->angleDelta().y();
+    const bool ctrl = event->modifiers() & Qt::ControlModifier;
+    const bool samePlace = (event->position() - m_wheelPosition).manhattanLength()
+        <= QGuiApplication::styleHints()->startDragDistance();
+    if (delta == 0) {
+        return;
+    }
+    if (m_wheelDelta == 0 || !samePlace || ctrl != m_wheelCtrl) {
+        writePause();
+        m_wheelPosition = event->position();
+        m_wheelCtrl = ctrl;
+    }
+    m_wheelDelta += delta;
+    m_pendingTimer.start();
+    m_idle.start();
+}
+
+// The scale is measured from where the fingers moved past the drag threshold, as a pinch handler does, so that the
+// replay gives the handler the same scale.
+void StepRecorder::touch(QTouchEvent* event)
+{
+    const QList<QEventPoint>& points = event->points();
+    const bool twoDown = points.size() == 2 && points.at(0).state() != QEventPoint::State::Released
+        && points.at(1).state() != QEventPoint::State::Released;
+    if (twoDown) {
+        const double distance = QLineF(points.at(0).position(), points.at(1).position()).length();
+        if (!m_touching) {
+            writePause();
+            m_touching = true;
+            m_pinchCenter = (points.at(0).position() + points.at(1).position()) / 2;
+            m_pressDistance = distance;
+            m_startDistance = 0;
+        } else if (m_startDistance == 0
+            && qAbs(distance - m_pressDistance) > 2 * QGuiApplication::styleHints()->startDragDistance()) {
+            m_startDistance = distance;
+        }
+        m_lastDistance = distance;
+        return;
+    }
+    if (m_touching && event->type() == QEvent::TouchEnd) {
+        m_touching = false;
+        if (m_startDistance > 0) {
+            const double scale = qRound(m_lastDistance / m_startDistance * 100) / 100.0;
+            m_out << "pinch " << qRound(m_pinchCenter.x()) << " " << qRound(m_pinchCenter.y()) << " "
+                  << QString::number(scale) << Qt::endl;
+        }
+        m_idle.start();
+    }
+}
+
+void StepRecorder::writePending()
+{
+    m_pendingTimer.stop();
     if (!m_typed.isEmpty()) {
         m_out << "type " << m_typed << Qt::endl;
         m_typed.clear();
+    }
+    if (m_wheelDelta != 0) {
+        m_out << "wheel " << qRound(m_wheelPosition.x()) << " " << qRound(m_wheelPosition.y()) << " " << m_wheelDelta
+              << (m_wheelCtrl ? " ctrl" : "") << Qt::endl;
+        m_wheelDelta = 0;
     }
 }

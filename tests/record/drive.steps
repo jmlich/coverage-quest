@@ -12,4 +12,7 @@ key Backspace
 type e
 key Return
 hold 260 130 1000
+pinch 100 350 2
+wheel 300 350 240 ctrl
+wheel 300 350 -120
 drag 200 280 200 170

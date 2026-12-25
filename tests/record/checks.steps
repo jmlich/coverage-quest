@@ -7,3 +7,5 @@ expect root.wideX === 10
 expect root.accepted === "Alice"
 expect root.held
 waitfor flick.contentY > 50
+waitfor pinchRect.scale > 1.9 && pinchRect.scale < 2.1
+expect root.wheelTurns === 2

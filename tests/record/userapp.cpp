@@ -5,6 +5,7 @@
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 #include <QTest>
+#include <qpa/qwindowsysteminterface.h>
 
 int main(int argc, char* argv[])
 {
@@ -42,6 +43,29 @@ int main(int argc, char* argv[])
     QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, QPoint(260, 130));
     QTest::qWait(1000);
     QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, QPoint(260, 130));
+
+    // Two fingers at 100 350: 40 apart, past the drag threshold to 64, then to 128, as the pinch step does
+    QPointingDevice* touchScreen = QTest::createTouchDevice();
+    QTest::touchEvent(window, touchScreen).press(0, QPoint(80, 350), window).press(1, QPoint(120, 350), window);
+    for (int i = 0; i <= 10; i++) {
+        QTest::qWait(30);
+        const int half = 32 + 32 * i / 10;
+        const QPoint left(100 - half, 350);
+        const QPoint right(100 + half, 350);
+        QTest::touchEvent(window, touchScreen).move(0, left, window).move(1, right, window);
+    }
+    QTest::qWait(30);
+    QTest::touchEvent(window, touchScreen).release(0, QPoint(36, 350), window).release(1, QPoint(164, 350), window);
+    QTest::qWait(30);
+
+    for (int delta : { 120, 120 }) {
+        QWindowSystemInterface::handleWheelEvent(window, QPointF(300, 350), window->mapToGlobal(QPointF(300, 350)),
+            QPoint(), QPoint(0, delta), Qt::ControlModifier);
+        QTest::qWait(20);
+    }
+    QWindowSystemInterface::handleWheelEvent(window, QPointF(300, 350), window->mapToGlobal(QPointF(300, 350)),
+        QPoint(), QPoint(0, -120));
+    QTest::qWait(20);
 
     QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, QPoint(200, 280));
     for (int i = 1; i <= 10; i++) {
