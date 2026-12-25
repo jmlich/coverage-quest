@@ -1,0 +1,31 @@
+# Valgrind suppressions for the tests in this folder; only errors outside coverage-quest.
+# Qt 6.10: QV4::Function reads the freed name of an argument type (function f(r: rect)); seen under coverage-quest
+# only, where the engine has a debugger. One entry for each read size.
+{
+   qt-function-argument-type-name-2
+   Memcheck:Addr2
+   fun:_ZN9QtPrivate8qustrchrE11QStringViewDs
+   obj:*/libQt6Qml.so.6*
+   fun:_ZN3QV48FunctionC1E*
+}
+{
+   qt-function-argument-type-name-4
+   Memcheck:Addr4
+   fun:_ZN9QtPrivate8qustrchrE11QStringViewDs
+   obj:*/libQt6Qml.so.6*
+   fun:_ZN3QV48FunctionC1E*
+}
+{
+   qt-function-argument-type-name-8
+   Memcheck:Addr8
+   fun:_ZN9QtPrivate8qustrchrE11QStringViewDs
+   obj:*/libQt6Qml.so.6*
+   fun:_ZN3QV48FunctionC1E*
+}
+{
+   qt-function-argument-type-name-16
+   Memcheck:Addr16
+   fun:_ZN9QtPrivate8qustrchrE11QStringViewDs
+   obj:*/libQt6Qml.so.6*
+   fun:_ZN3QV48FunctionC1E*
+}

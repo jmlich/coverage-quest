@@ -144,13 +144,18 @@ if(VALGRIND AND NOT COVERAGE_QUEST_SANITIZE)
     add_coverage_test(valgrind_basic ${CMAKE_CURRENT_SOURCE_DIR}/features/basic
         ${VALGRIND} --error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite $<TARGET_FILE:plainapp>
         ${CMAKE_CURRENT_SOURCE_DIR}/features/basic/main.qml)
-    set_tests_properties(run_valgrind_basic PROPERTIES TIMEOUT 300)
+    set_tests_properties(run_valgrind_basic PROPERTIES TIMEOUT 300 LABELS valgrind)
 endif()
 
 add_subdirectory(steps)
 add_subdirectory(steps-more)
 add_subdirectory(record)
 add_subdirectory(robustness)
+
+option(COVERAGE_QUEST_VALGRIND "Add the tests under Valgrind memcheck (ctest -L valgrind)" OFF)
+if(COVERAGE_QUEST_VALGRIND)
+    add_subdirectory(valgrind)
+endif()
 
 # The preloaded library must export no class of its own (TestSteps, LineCollector...).
 find_program(NM nm)
