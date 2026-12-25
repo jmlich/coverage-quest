@@ -53,7 +53,7 @@ release; **none** = no code runs, so no line is counted.
 | `Qt.include()` | Importing JavaScript resources | later | Deprecated. |
 | Dynamic creation: `createObject`, `Qt.createComponent`, `Qt.createQmlObject` | Dynamic object creation | dynamic-creation | `Qt.createQmlObject` has no file: left out, see create-qml-object. |
 | `Promise`, `Date`, `Number`, `XMLHttpRequest`, global objects | JavaScript host environment, QML global object | js-host | |
-| `WorkerScript` | Qt Quick WorkerScript | later | Its own engine (Q7). |
+| `WorkerScript` | Qt Quick WorkerScript | worker-script | Its own engine in another thread (Q14); also in module. |
 
 ## Qt Quick types that run code
 

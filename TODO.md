@@ -7,7 +7,7 @@ Everything that was asked for and is not done yet. Not in order of priority.
 - [x] Code lines of files that never ran (Q13): compile without running, read the line table, drop bracket-only lines.
 - [x] Write Cobertura XML; merge with the C++ part in one gcovr report.
 - [x] Leave generated files out of the report by default (gcovr.cfg for C++; the QML report reads sources only).
-- [ ] WorkerScript (its own engine in another thread).
+- [x] WorkerScript (its own engine in another thread).
 - [ ] Qt versions other than 6.10 (Nemo).
 - [ ] Other platforms than Linux.
 
