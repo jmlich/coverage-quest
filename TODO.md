@@ -33,6 +33,8 @@ Everything that was asked for and is not done yet. Not in order of priority.
 - [x] QML unit tests; `tst_*` files reach 100 % line coverage (examples/counter).
 - [x] Scenario files like the harbour-amazfish steps files, with element selectors (Q16: objectName first, more kinds later); screenshots from the console first (done), then in GitHub CI (Q9, todo). GitLab (artifacts and JUnit
       attachments) later.
+- [ ] Record mode: `coverage-quest --record FILE APP` writes the clicks and keys of a manual session as a steps file;
+      `--steps FILE` replays it (spec R6: scenarios are written by hand, recorded, or generated).
 
 ## Documentation
 
