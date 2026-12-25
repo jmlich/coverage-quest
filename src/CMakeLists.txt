@@ -12,6 +12,7 @@ find_package(Qt6 6.10 REQUIRED COMPONENTS LinguistTools)
 qt_add_translations(teststeps TS_FILES i18n/coverage-quest_cs.ts SOURCES RecorderPanel.qml
     RESOURCE_PREFIX /coverage-quest/i18n
     LUPDATE_OPTIONS -no-obsolete
+    IMMEDIATE_CALL
     OUTPUT_TARGETS RECORDER_TRANSLATION_TARGETS)
 # Their object files go into the library too; with -fsanitize=address they are not position-independent by
 # themselves.
