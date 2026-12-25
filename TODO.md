@@ -39,12 +39,13 @@ Everything that was asked for and is not done yet. Not in order of priority.
 - [ ] Interactive recorder: define all steps while using the app, also waitfor (a page is loaded), expect, shot and
       zoom; the runner needs zoom steps too. The steps are shown in a list view; insert, remove and edit each step
       and its arguments by hand. Replay recorded steps interactively: step by step, see where it fails, fix the step.
-- [ ] The recorder window lists the step files of a folder to switch between them. One step file is one test scenario,
+- [x] The recorder window lists the step files of a folder to switch between them. One step file is one test scenario,
       as one test of Jira Xray.
 - [ ] A step that runs an external command, e.g. a bash script that puts the OS into a known state.
 - [ ] Test results as JUnit XML (ctest and the steps); a summary of them in GitHub CI.
 - [ ] The tests of coverage-quest itself run under Valgrind and with ASan (the library, the report and the runner).
-- [ ] i18n: the recorder window and the messages are translatable (qsTr/tr, .ts files).
+- [x] i18n of the recorder window (qsTr, src/i18n, Czech).
+- [ ] i18n of the messages of the runner and the report, if testers need it; their logs are parsed by CI now.
 - [ ] A coverage report of coverage-quest itself (C++ by gcov, the QML of the recorder window), also in GitHub CI.
 
 ## Documentation
