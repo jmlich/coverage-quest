@@ -42,9 +42,10 @@ void LineCollector::count()
     if (frame == nullptr) {
         return;
     }
-    // Code compiled from a string (Qt.createQmlObject(), eval()) has no source time stamp. Its URL is made up or names
-    // another file, and its lines are not the lines of that file.
-    if (frame->v4Function->executableCompilationUnit()->unitData()->sourceTimeStamp == 0) {
+    // In a QML engine, code compiled from a string (Qt.createQmlObject(), eval()) has no source time stamp. Its URL is
+    // made up or names another file, and its lines are not the lines of that file. A WorkerScript engine (no
+    // jsEngine()) gives no time stamp to its script files either, so there the check would drop everything.
+    if (m_engine->jsEngine() && frame->v4Function->executableCompilationUnit()->unitData()->sourceTimeStamp == 0) {
         return;
     }
     int line = frame->lineNumber();
