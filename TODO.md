@@ -24,7 +24,8 @@ Everything that was asked for and is not done yet. Not in order of priority.
 - [x] CMake module (`find_package(coverage-quest)`): imported commands, `coverage_quest_wrap_tests`, a report target.
 - [x] Spike: `LD_PRELOAD` plus a debug connector plugin hooks every engine (Q6).
 - [x] Exclude Qt's own QML (`qrc:/qt-project.org/`) from the report by default.
-- [ ] Integration example on mvc-demo.
+- [x] Integration example on mvc-demo: branch coverage-quest there (option MVC_DEMO_QML_COVERAGE, UI steps test).
+- [ ] Run the mvc-demo UI steps test with the real QtLocation; it ran only with a stub map.
 
 ## Example project
 
